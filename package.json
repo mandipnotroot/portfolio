@@ -1,0 +1,25 @@
+{
+  "name": "space-portfolio",
+  "version": "1.0.0",
+  "description": "A minimal cinematic space themed portfolio with a single CV download action.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.0",
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.169.0",
+    "typescript": "^5.6.2",
+    "vite": "^7.3.6"
+  }
+}

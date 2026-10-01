@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mandip Lal Joshi</title>
+    <meta name="description" content="Cybersecurity student portfolio. About, skills, projects, and CV, presented over a cinematic space scene." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060a" />
+    <meta property="og:title" content="Mandip Lal Joshi" />
+    <meta property="og:description" content="Cybersecurity student portfolio with about, skills, projects, and CV." />
+    <meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip-link" href="#about">Skip to content</a>
+
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <noscript>
+      <style>
+        #scene {
+          display: none;
+        }
+      </style>
+    </noscript>
+
+    <nav class="site-nav" aria-label="Section navigation">
+      <a href="#about">About</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <header class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow">Portfolio</p>
+        <h1 class="hero-name">Mandip Lal Joshi</h1>
+        <p class="hero-tagline">Cybersecurity Student</p>
+
+        <div class="hero-actions">
+          <a class="cv-link" href="/cv.pdf" download aria-label="Download CV as PDF">
+            DOWNLOAD CV
+          </a>
+        </div>
+      </div>
+
+      <div class="hud">
+        <button class="view-toggle" type="button" aria-pressed="false" hidden>
+          THIRD PERSON VIEW
+        </button>
+      </div>
+
+      <a class="scroll-cue" href="#about" aria-label="Scroll to about section">
+        <span aria-hidden="true"></span>
+      </a>
+    </header>
+
+    <div class="overlay-backdrop" aria-hidden="true"></div>
+
+    <main class="content">
+      <section id="about" class="panel planet-about">
+        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
+        <div class="panel-heading reveal">
+          <span class="section-glyph" aria-hidden="true"></span>
+          <h2>About</h2>
+        </div>
+        <p class="reveal" style="transition-delay: 0.12s">
+          Write a short introduction here: your background, what drew you to security, and what
+          you are currently focused on learning or building. Two or three sentences is enough.
+        </p>
+      </section>
+
+      <section id="skills" class="panel planet-skills">
+        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
+        <div class="panel-heading reveal">
+          <span class="section-glyph" aria-hidden="true"></span>
+          <h2>Skills</h2>
+        </div>
+        <ul class="chip-list reveal" style="transition-delay: 0.12s">
+          <li>Network Security</li>
+          <li>Linux</li>
+          <li>Python</li>
+          <li>Web Application Security</li>
+          <li>CTF and Wargames</li>
+          <li>Cloud Security</li>
+        </ul>
+        <p class="panel-note reveal" style="transition-delay: 0.2s">
+          Replace this list with your own tools, languages, and areas of focus.
+        </p>
+      </section>
+
+      <section id="projects" class="panel planet-projects">
+        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
+        <div class="panel-heading reveal">
+          <span class="section-glyph" aria-hidden="true"></span>
+          <h2>Projects</h2>
+        </div>
+        <div class="project-grid">
+          <article class="project-card reveal" style="transition-delay: 0.1s">
+            <h3>Project One</h3>
+            <p>One or two sentences describing what the project does and the security concept it demonstrates.</p>
+            <a href="https://github.com/yourusername/project-one">View on GitHub</a>
+          </article>
+
+          <article class="project-card reveal" style="transition-delay: 0.2s">
+            <h3>Project Two</h3>
+            <p>One or two sentences describing what the project does and the security concept it demonstrates.</p>
+            <a href="https://github.com/yourusername/project-two">View on GitHub</a>
+          </article>
+
+          <article class="project-card reveal" style="transition-delay: 0.3s">
+            <h3>Project Three</h3>
+            <p>One or two sentences describing what the project does and the security concept it demonstrates.</p>
+            <a href="https://github.com/yourusername/project-three">View on GitHub</a>
+          </article>
+        </div>
+      </section>
+
+      <section id="contact" class="panel planet-contact">
+        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
+        <div class="panel-heading reveal">
+          <span class="section-glyph" aria-hidden="true"></span>
+          <h2>Contact</h2>
+        </div>
+        <ul class="contact-list reveal" style="transition-delay: 0.12s">
+          <li><a href="mailto:you@example.com">you@example.com</a></li>
+          <li><a href="https://github.com/yourusername">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/yourusername">LinkedIn</a></li>
+          <li><a href="/cv.pdf" download>Download CV</a></li>
+        </ul>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
