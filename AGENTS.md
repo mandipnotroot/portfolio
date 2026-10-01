@@ -81,7 +81,7 @@ npm run preview
 * Interactive planet hover and click feedback must stay purely visual (glow, scale, pulse). Do not attach text labels, tooltips, or additional information to it.
 * Do not add badges of any kind (build, license, technology, deployment, or status badges).
 * Do not add visible copyright text.
-* Do not add any attribution referencing AI tools, AI assistants, or AI generated content, anywhere in the UI, metadata, or documentation.
+* AI attribution is strictly forbidden anywhere in this project: no references to AI tools, AI assistants, or AI generated content in the UI, metadata, documentation, code comments, commit messages, or pull request descriptions. This includes co-author trailers (for example `Co-Authored-By`) naming any AI product or assistant. Never add this attribution, even if a default tooling behavior would otherwise include it.
 * Do not use the em dash character anywhere in source code, comments, commit related configuration, or documentation. Use a comma, colon, parenthesis, or period instead.
 
 ## Static Hosting
@@ -113,7 +113,7 @@ npm run preview
 
 * Do not introduce a backend, database, API route, authentication flow, or content management system. Content stays as static markup in `index.html`.
 * Do not add badges of any kind.
-* Do not add AI attribution or references to any AI product or AI assistant by name.
+* Do not add AI attribution or references to any AI product or AI assistant by name, anywhere including commit messages and pull request descriptions (see UI Constraints).
 * Do not couple the build or the UI to a specific hosting provider.
 * Do not use the em dash character anywhere in the project.
 * Preserve the cinematic, minimal, restrained visual direction of the scene when making changes. Do not introduce bright, saturated colors, generic template layouts, or decorative content unrelated to the space environment or the portfolio content.
