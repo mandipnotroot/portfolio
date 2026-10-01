@@ -12,7 +12,17 @@ const MAX_PIXEL_RATIO_MOBILE = 1.5;
 const COMPACT_WIDTH_THRESHOLD = 760;
 const ARRIVAL_THRESHOLD = 0.94;
 const RETREAT_REARM_THRESHOLD = 0.05;
-const TARGET_FRAME_INTERVAL = 1000 / 30;
+
+// Desktops render at full display refresh for smoothness. Compact devices stay
+// capped to protect battery life, and any desktop that sustains a slow frame
+// rate is throttled down automatically to keep the scene from stuttering.
+const THROTTLE_FRAME_INTERVAL = 1000 / 30;
+const THROTTLE_ENGAGE_FRAME_TIME = 1000 / 40;
+const FRAME_TIME_SMOOTHING = 0.08;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
 
 export class SpaceScene {
   private readonly canvas: HTMLCanvasElement;
@@ -35,6 +45,9 @@ export class SpaceScene {
   private viewMode: ViewMode = "fpp";
   private frameId: number | null = null;
   private lastFrameTime = 0;
+  private readonly isCompact: boolean;
+  private smoothedFrameTime = 0;
+  private throttled: boolean;
   private resizeScheduled = false;
   private isDisposed = false;
   private lastPointerX = -1;
@@ -50,6 +63,12 @@ export class SpaceScene {
   private tapPointerId: number | null = null;
   private tapStartX = 0;
   private tapStartY = 0;
+
+  private readonly cockpitKeys = { left: false, right: false, up: false, down: false };
+  private keyboardYaw = 0;
+  private keyboardThrottle = 0;
+  private buttonYaw = 0;
+  private buttonThrottle = 0;
 
   private renderSuspended = false;
 
@@ -137,6 +156,17 @@ export class SpaceScene {
       this.handleClick(event.clientX, event.clientY);
     }
   };
+  private readonly onCockpitKeyDown = (event: KeyboardEvent): void => {
+    const handled = this.setCockpitKey(event.key, true);
+    if (handled && this.viewMode === "cockpit") {
+      event.preventDefault();
+    }
+  };
+
+  private readonly onCockpitKeyUp = (event: KeyboardEvent): void => {
+    this.setCockpitKey(event.key, false);
+  };
+
   private readonly onVisibilityChange = (): void => {
     if (document.hidden) {
       if (this.frameId !== null) {
@@ -156,6 +186,8 @@ export class SpaceScene {
     this.motionScale = this.reducedMotion ? 0.06 : 1;
 
     const isCompact = window.innerWidth < COMPACT_WIDTH_THRESHOLD;
+    this.isCompact = isCompact;
+    this.throttled = isCompact;
 
     this.renderer = new WebGLRenderer({
       canvas: this.canvas,
@@ -198,12 +230,72 @@ export class SpaceScene {
     this.viewMode = mode;
     this.camera.setViewMode(mode);
     this.spaceship.setTargetVisible(mode === "tpp");
-    this.canvas.style.touchAction = mode === "tpp" ? "none" : "pan-y";
+    this.canvas.style.touchAction = mode === "fpp" ? "pan-y" : "none";
     if (mode === "fpp") {
       this.isDragging = false;
       this.dragPointerId = null;
       this.canvas.style.cursor = this.hoveredMesh ? "pointer" : "";
     }
+    if (mode !== "cockpit") {
+      this.cockpitKeys.left = false;
+      this.cockpitKeys.right = false;
+      this.cockpitKeys.up = false;
+      this.cockpitKeys.down = false;
+      this.keyboardYaw = 0;
+      this.keyboardThrottle = 0;
+      this.buttonYaw = 0;
+      this.buttonThrottle = 0;
+      this.camera.setCockpitYawInput(0);
+      this.camera.setThrottleInput(0);
+    }
+  }
+
+  /** On-screen control pad input, combined with any held keyboard input. */
+  setPilotYawButton(direction: number): void {
+    this.buttonYaw = clamp(direction, -1, 1);
+    this.applyPilotInput();
+  }
+
+  /** On-screen control pad input, combined with any held keyboard input. */
+  setPilotThrottleButton(direction: number): void {
+    this.buttonThrottle = clamp(direction, -1, 1);
+    this.applyPilotInput();
+  }
+
+  private applyPilotInput(): void {
+    this.camera.setCockpitYawInput(clamp(this.keyboardYaw + this.buttonYaw, -1, 1));
+    this.camera.setThrottleInput(clamp(this.keyboardThrottle + this.buttonThrottle, -1, 1));
+  }
+
+  private setCockpitKey(key: string, pressed: boolean): boolean {
+    switch (key) {
+      case "ArrowLeft":
+      case "a":
+      case "A":
+        this.cockpitKeys.left = pressed;
+        break;
+      case "ArrowRight":
+      case "d":
+      case "D":
+        this.cockpitKeys.right = pressed;
+        break;
+      case "ArrowUp":
+      case "w":
+      case "W":
+        this.cockpitKeys.up = pressed;
+        break;
+      case "ArrowDown":
+      case "s":
+      case "S":
+        this.cockpitKeys.down = pressed;
+        break;
+      default:
+        return false;
+    }
+    this.keyboardYaw = (this.cockpitKeys.right ? 1 : 0) - (this.cockpitKeys.left ? 1 : 0);
+    this.keyboardThrottle = (this.cockpitKeys.up ? 1 : 0) - (this.cockpitKeys.down ? 1 : 0);
+    this.applyPilotInput();
+    return true;
   }
 
   getViewMode(): ViewMode {
@@ -270,6 +362,8 @@ export class SpaceScene {
     this.canvas.addEventListener("pointerup", this.onCanvasPointerUp);
     this.canvas.addEventListener("pointercancel", this.onCanvasPointerUp);
     document.addEventListener("visibilitychange", this.onVisibilityChange);
+    document.addEventListener("keydown", this.onCockpitKeyDown);
+    document.addEventListener("keyup", this.onCockpitKeyUp);
     this.motionQuery.addEventListener("change", this.onMotionPreferenceChange);
   }
 
@@ -284,6 +378,8 @@ export class SpaceScene {
     this.canvas.removeEventListener("pointerup", this.onCanvasPointerUp);
     this.canvas.removeEventListener("pointercancel", this.onCanvasPointerUp);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    document.removeEventListener("keydown", this.onCockpitKeyDown);
+    document.removeEventListener("keyup", this.onCockpitKeyUp);
     this.motionQuery.removeEventListener("change", this.onMotionPreferenceChange);
   }
 
@@ -391,7 +487,8 @@ export class SpaceScene {
       return;
     }
 
-    if (timestamp - this.lastFrameTime < TARGET_FRAME_INTERVAL) {
+    const frameInterval = this.isCompact || this.throttled ? THROTTLE_FRAME_INTERVAL : 0;
+    if (frameInterval > 0 && timestamp - this.lastFrameTime < frameInterval) {
       this.frameId = requestAnimationFrame(this.tick);
       return;
     }
@@ -399,6 +496,17 @@ export class SpaceScene {
 
     const delta = Math.min(this.clock.getDelta(), 0.1);
     const elapsed = this.clock.getElapsedTime();
+
+    if (!this.isCompact && !this.throttled) {
+      const frameMs = delta * 1000;
+      this.smoothedFrameTime =
+        this.smoothedFrameTime === 0
+          ? frameMs
+          : this.smoothedFrameTime + (frameMs - this.smoothedFrameTime) * FRAME_TIME_SMOOTHING;
+      if (this.smoothedFrameTime > THROTTLE_ENGAGE_FRAME_TIME) {
+        this.throttled = true;
+      }
+    }
 
     this.camera.update(delta, this.motionScale);
     const landingProgress = this.camera.getLandingProgress();
@@ -414,9 +522,10 @@ export class SpaceScene {
     }
 
     this.updateHover();
-    this.stars.update(elapsed, delta, this.motionScale);
-    this.planets.update(elapsed, delta, this.motionScale, this.camera.instance.position);
-    this.galaxy.update(elapsed, delta, this.motionScale);
+    const worldMotionScale = this.motionScale * this.camera.getThrottleMultiplier();
+    this.stars.update(elapsed, delta, worldMotionScale);
+    this.planets.update(elapsed, delta, worldMotionScale, this.camera.instance.position);
+    this.galaxy.update(elapsed, delta, worldMotionScale);
     this.destinations.update(
       elapsed,
       delta,
@@ -427,7 +536,7 @@ export class SpaceScene {
     );
     this.lighting.update(this.camera.instance.position);
     this.spaceship.setLandingProgress(landingProgress);
-    this.spaceship.update(elapsed, delta, this.motionScale);
+    this.spaceship.update(elapsed, delta, this.motionScale, this.camera.getOrbitAzimuth(), this.camera.getOrbitPolar());
 
     this.renderer.render(this.scene, this.camera.instance);
 

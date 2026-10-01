@@ -1,8 +1,6 @@
-import "@fontsource/space-grotesk/400.css";
-import "@fontsource/space-grotesk/500.css";
-import "@fontsource/space-grotesk/600.css";
 import "./styles.css";
 import { SpaceScene } from "./scene/Scene";
+import { initCockpitControls } from "./ui/CockpitControls";
 import { initCVButton } from "./ui/CVButton";
 import { initScrollReveal } from "./ui/ScrollReveal";
 import { initSectionOverlay } from "./ui/SectionOverlay";
@@ -41,13 +39,17 @@ function bootstrap(): void {
   const scene = new SpaceScene(canvas);
   scene.start();
 
-  const viewToggle = document.querySelector<HTMLButtonElement>(".view-toggle");
-  if (viewToggle) {
-    viewToggle.hidden = false;
-    initViewToggle(viewToggle, {
+  const viewToggles = Array.from(document.querySelectorAll<HTMLButtonElement>(".view-toggle"));
+  if (viewToggles.length > 0) {
+    for (const button of viewToggles) {
+      button.hidden = false;
+    }
+    initViewToggle(viewToggles, {
       onChange: (mode) => scene.setViewMode(mode)
     });
   }
+
+  initCockpitControls(scene);
 
   const disposeSectionOverlay = initSectionOverlay(scene, reducedMotion);
 

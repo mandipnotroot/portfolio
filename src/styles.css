@@ -31,7 +31,7 @@ html {
 
 body {
   min-height: 100dvh;
-  font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -120,6 +120,18 @@ body.panel-open .hero {
   text-align: center;
   padding: 0 1.5rem;
   pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s ease, visibility 0s linear 0s;
+}
+
+/* Third person and cockpit view put the ship and the scene itself front and
+   center, so the hero name card steps aside instead of floating over it.
+   The first person view button in the HUD is always there to bring it back. */
+body.alt-view-active .hero-inner {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
 }
 
 .eyebrow {
@@ -197,6 +209,10 @@ body.panel-open .hero {
   top: max(1.4rem, env(safe-area-inset-top));
   right: max(1.4rem, env(safe-area-inset-right));
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
 }
 
 .view-toggle {
@@ -233,6 +249,143 @@ body.panel-open .hero {
 
 .view-toggle[hidden] {
   display: none;
+}
+
+.cockpit-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 3, 6, 0.65) 100%);
+}
+
+body.cockpit-active .cockpit-frame {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.cockpit-dashboard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7rem;
+}
+
+.cockpit-dashboard svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cockpit-dashboard-fill {
+  fill: rgba(16, 18, 24, 0.94);
+}
+
+.cockpit-dashboard-edge {
+  fill: none;
+  stroke: rgba(63, 208, 255, 0.4);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.cockpit-dashboard-light {
+  fill: #3fd0ff;
+  animation: cockpit-light-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes cockpit-light-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.cockpit-controls {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.2rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.cockpit-control-group {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.cockpit-control {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  color: var(--color-fg-dim);
+  background: var(--cv-bg);
+  border: 1px solid var(--cv-border);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 0 var(--cv-glow);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+.cockpit-control svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.cockpit-control-key {
+  font-size: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.cockpit-control:hover,
+.cockpit-control:focus-visible {
+  color: var(--color-fg);
+  background: rgba(14, 16, 24, 0.55);
+  border-color: var(--cv-border-hover);
+}
+
+.cockpit-control:active,
+.cockpit-control.is-active {
+  color: var(--color-fg);
+  background: rgba(79, 157, 255, 0.28);
+  border-color: rgba(143, 198, 255, 0.75);
+  box-shadow: 0 0 1.4em 0.1em var(--cv-glow);
+  transform: scale(0.94);
+}
+
+.cockpit-control:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
 .scroll-cue {
@@ -631,6 +784,10 @@ body.no-webgl {
     letter-spacing: 0.12em;
   }
 
+  .cockpit-dashboard {
+    height: 5.5rem;
+  }
+
   .panel {
     padding: 3.5rem 1.2rem;
   }
@@ -642,6 +799,21 @@ body.no-webgl {
   }
 }
 
+@media (max-height: 560px) {
+  .cockpit-dashboard {
+    height: 4.5rem;
+  }
+
+  .cockpit-controls {
+    bottom: 0.8rem;
+  }
+
+  .cockpit-control {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -649,6 +821,7 @@ body.no-webgl {
 
   .cv-link,
   .view-toggle,
+  .cockpit-control,
   .site-nav a,
   .contact-list a,
   .project-card a {
@@ -663,6 +836,11 @@ body.no-webgl {
     animation: none;
   }
 
+  .cockpit-dashboard-light {
+    animation: none;
+    opacity: 0.75;
+  }
+
   body.js-reveal .reveal {
     transition: none;
   }
@@ -670,7 +848,9 @@ body.no-webgl {
   body.sections-gated .panel.is-open,
   .overlay-backdrop,
   .panel-close,
-  .hero {
+  .hero,
+  .hero-inner,
+  .cockpit-frame {
     transition: none;
   }
 }

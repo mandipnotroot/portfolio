@@ -44,9 +44,12 @@
         </div>
       </div>
 
-      <div class="hud">
-        <button class="view-toggle" type="button" aria-pressed="false" hidden>
+      <div class="hud" role="group" aria-label="Camera view">
+        <button class="view-toggle" type="button" data-view="tpp" aria-pressed="false" hidden>
           THIRD PERSON VIEW
+        </button>
+        <button class="view-toggle" type="button" data-view="cockpit" aria-pressed="false" hidden>
+          COCKPIT VIEW
         </button>
       </div>
 
@@ -54,6 +57,39 @@
         <span aria-hidden="true"></span>
       </a>
     </header>
+
+    <div class="cockpit-frame">
+      <div class="cockpit-dashboard">
+        <svg viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
+          <path class="cockpit-dashboard-fill" d="M0,160 L0,30 L220,30 L260,100 L740,100 L780,30 L1000,30 L1000,160 Z" />
+          <path class="cockpit-dashboard-edge" d="M0,30 L220,30 L260,100 L740,100 L780,30 L1000,30" />
+          <circle class="cockpit-dashboard-light" cx="430" cy="118" r="9" />
+          <circle class="cockpit-dashboard-light" cx="570" cy="118" r="9" />
+        </svg>
+      </div>
+      <div class="cockpit-controls" role="group" aria-label="Spaceship controls">
+        <div class="cockpit-control-group">
+          <button type="button" class="cockpit-control" data-control="left" aria-label="Turn left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            <span class="cockpit-control-key" aria-hidden="true">A</span>
+          </button>
+          <button type="button" class="cockpit-control" data-control="right" aria-label="Turn right">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            <span class="cockpit-control-key" aria-hidden="true">D</span>
+          </button>
+        </div>
+        <div class="cockpit-control-group">
+          <button type="button" class="cockpit-control" data-control="boost" aria-label="Boost">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
+            <span class="cockpit-control-key" aria-hidden="true">W</span>
+          </button>
+          <button type="button" class="cockpit-control" data-control="brake" aria-label="Brake">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+            <span class="cockpit-control-key" aria-hidden="true">S</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <div class="overlay-backdrop" aria-hidden="true"></div>
 
