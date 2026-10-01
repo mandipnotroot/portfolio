@@ -4,7 +4,7 @@ A cinematic, space themed personal portfolio for a cybersecurity student. It is 
 
 ## Requirements
 
-Node.js 20.19 or later.
+Node.js 24 or later.
 
 ## Installation
 
