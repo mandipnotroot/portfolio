@@ -9,13 +9,17 @@ const AXIS_BY_CONTROL: Record<string, { axis: Axis; value: number }> = {
   right: { axis: "yaw", value: 1 }
 };
 
-export function initCockpitControls(scene: SpaceScene): void {
+export function initCockpitControls(scene: SpaceScene): () => void {
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".cockpit-control"));
   if (buttons.length === 0) {
-    return;
+    return () => {};
   }
 
   const pressed = new Set<HTMLButtonElement>();
+  const pointers = new Map<number, HTMLButtonElement>();
+  const keyboardPressed = new Set<HTMLButtonElement>();
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
 
   const recompute = (axis: Axis): void => {
     let total = 0;
@@ -47,6 +51,13 @@ export function initCockpitControls(scene: SpaceScene): void {
     recompute(def.axis);
   };
 
+  const releasePointer = (event: PointerEvent): void => {
+    const button = pointers.get(event.pointerId);
+    if (!button) return;
+    pointers.delete(event.pointerId);
+    setPressed(button, keyboardPressed.has(button) || Array.from(pointers.values()).includes(button));
+  };
+
   for (const button of buttons) {
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
@@ -58,34 +69,46 @@ export function initCockpitControls(scene: SpaceScene): void {
       } catch {
         // Ignored: setPressed still runs below regardless.
       }
+      pointers.set(event.pointerId, button);
       setPressed(button, true);
-    });
-    button.addEventListener("pointerup", () => setPressed(button, false));
-    button.addEventListener("pointercancel", () => setPressed(button, false));
+    }, options);
+    button.addEventListener("lostpointercapture", releasePointer, options);
     button.addEventListener("keydown", (event) => {
       if ((event.key === "Enter" || event.key === " ") && !event.repeat) {
         event.preventDefault();
+        keyboardPressed.add(button);
         setPressed(button, true);
       }
-    });
+    }, options);
     button.addEventListener("keyup", (event) => {
       if (event.key === "Enter" || event.key === " ") {
-        setPressed(button, false);
+        keyboardPressed.delete(button);
+        setPressed(button, Array.from(pointers.values()).includes(button));
       }
-    });
-    button.addEventListener("blur", () => setPressed(button, false));
+    }, options);
+    button.addEventListener("blur", () => {
+      keyboardPressed.delete(button);
+      setPressed(button, Array.from(pointers.values()).includes(button));
+    }, options);
   }
 
-  // Safety net: if a pointerup/cancel is ever missed on the button itself
-  // (capture lost mid-gesture, pointer leaving the window, and the like),
-  // release everything on the next window-level pointer-up so a control can
-  // never get stuck "on".
+  // Each finger releases only its own control so steering and thrust combine.
   const releaseAll = (): void => {
+    pointers.clear();
+    keyboardPressed.clear();
     for (const button of Array.from(pressed)) {
       setPressed(button, false);
     }
   };
-  window.addEventListener("pointerup", releaseAll);
-  window.addEventListener("pointercancel", releaseAll);
-  window.addEventListener("blur", releaseAll);
+  window.addEventListener("pointerup", releasePointer, options);
+  window.addEventListener("pointercancel", releasePointer, options);
+  window.addEventListener("blur", releaseAll, options);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseAll();
+  }, options);
+
+  return () => {
+    controller.abort();
+    releaseAll();
+  };
 }

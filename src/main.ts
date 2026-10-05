@@ -51,12 +51,13 @@ async function mountScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Pr
     });
   }
 
-  initCockpitControls(scene);
+  const disposeCockpitControls = initCockpitControls(scene);
   scene.onDestinationSelect((id) => scrollToSection(id, reducedMotion));
 
   const disposeNudge = initSceneNudge(scene);
 
   return () => {
+    disposeCockpitControls();
     disposeNudge();
     scene.dispose();
   };

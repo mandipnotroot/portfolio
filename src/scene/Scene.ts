@@ -13,7 +13,7 @@ const MAX_PIXEL_RATIO_DESKTOP = 1.25;
 const MAX_PIXEL_RATIO_MOBILE = 1;
 const MAX_PIXELS_DESKTOP = 1_500_000;
 const MAX_PIXELS_MOBILE = 600_000;
-const COMPACT_WIDTH_THRESHOLD = 760;
+const COMPACT_WIDTH_THRESHOLD = 768;
 const ARRIVAL_THRESHOLD = 0.94;
 const RETREAT_REARM_THRESHOLD = 0.05;
 
@@ -158,6 +158,8 @@ export class SpaceScene {
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
+    // Swiping through content must not steer the scene or create sticky hover.
+    if (event.pointerType === "touch" && (event.target !== this.canvas || this.viewMode !== "cockpit")) return;
     this.handlePointerMove(event.clientX, event.clientY);
     // Only the exposed canvas is interactive, never content laid over it.
     if (event.target !== this.canvas) this.lastPointerX = -1;
@@ -165,6 +167,7 @@ export class SpaceScene {
   private readonly onTouchEnd = (): void => {
     this.lastPointerX = -1;
     this.lastPointerY = -1;
+    this.camera.onPointerMove(0, 0);
   };
   private readonly onScroll = (): void => this.handleScroll();
   private readonly onMotionPreferenceChange = (event: MediaQueryListEvent): void => {
@@ -206,7 +209,8 @@ export class SpaceScene {
     this.dragLastY = event.clientY;
     this.dragDistance += Math.abs(dx) + Math.abs(dy);
     this.pendingDragX += dx;
-    this.pendingDragY += dy;
+    // Touch reserves vertical gestures for page scrolling and pinch for zoom.
+    if (event.pointerType !== "touch") this.pendingDragY += dy;
   };
 
   private readonly onCanvasPointerUp = (event: PointerEvent): void => {
@@ -217,6 +221,7 @@ export class SpaceScene {
     if (event.type === "pointercancel") {
       this.isDragging = false;
       this.dragPointerId = null;
+      this.pendingDragX = this.pendingDragY = 0;
       return;
     }
 
@@ -266,7 +271,8 @@ export class SpaceScene {
     this.reducedMotion = this.motionQuery.matches;
     this.motionScale = this.reducedMotion ? 0 : 1;
 
-    const isCompact = window.innerWidth < COMPACT_WIDTH_THRESHOLD || isLowPowerDevice();
+    const isCompact = Math.min(window.innerWidth, window.innerHeight) < COMPACT_WIDTH_THRESHOLD ||
+      window.matchMedia("(pointer: coarse)").matches || isLowPowerDevice();
     this.isCompact = isCompact;
     this.throttled = isCompact;
 
@@ -313,7 +319,7 @@ export class SpaceScene {
     this.viewMode = mode;
     this.camera.setViewMode(mode);
     this.spaceship.setTargetVisible(mode === "tpp");
-    this.canvas.style.touchAction = mode === "fpp" ? "pan-y" : "none";
+    this.canvas.style.touchAction = "pan-y pinch-zoom";
     if (mode === "fpp") {
       this.isDragging = false;
       this.dragPointerId = null;
@@ -482,7 +488,7 @@ export class SpaceScene {
   private handleResize(): void {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const isCompact = width < COMPACT_WIDTH_THRESHOLD || this.isCompact;
+    const isCompact = Math.min(width, height) < COMPACT_WIDTH_THRESHOLD || this.isCompact;
     const maxPixelRatio = isCompact ? MAX_PIXEL_RATIO_MOBILE : MAX_PIXEL_RATIO_DESKTOP;
     const maxPixels = isCompact ? MAX_PIXELS_MOBILE : MAX_PIXELS_DESKTOP;
     this.basePixelRatio = Math.min(window.devicePixelRatio, maxPixelRatio, Math.sqrt(maxPixels / (width * height)));
