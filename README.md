@@ -50,11 +50,16 @@ Replace this file with the actual CV before deploying. It is served at `/cv.pdf`
 
 The name, tagline, about text, skills, project entries, and contact links are placeholder content in `index.html`. Before deploying, edit:
 
-* The hero name and tagline near the top of `index.html`.
-* The About paragraph in the `#about` section.
-* The skills list in the `#skills` section.
-* The project cards in the `#projects` section (title, description, and link for each).
-* The contact links in the `#contact` section (email, GitHub, LinkedIn).
+* The hero name (two lines) and the `[ CYBERSECURITY STUDENT ]` role near the top of `index.html`, plus the small name mark in the top bar and the footer wordmark.
+* The About statement (one bold sentence, one `.line` per visual line), the intro paragraph, and the three facts (`Based in`, `Focus`, `Status`) in the `#about` section.
+* The rows of the skills spec sheet in the `#skills` section (index, skill name, type).
+* The project slabs in the `#projects` section: category label, title, one line description, and GitHub link for each.
+* The large statement between Projects and Contact.
+* The contact rows in the `#contact` section (email, GitHub, LinkedIn).
+
+## Fonts
+
+Display type uses Anton and UI text uses JetBrains Mono, both open-source fonts under the SIL Open Font License. They are installed through `@fontsource` packages and bundled by Vite, so they are served from the site itself with no runtime requests to any font service.
 
 ## Deployment
 

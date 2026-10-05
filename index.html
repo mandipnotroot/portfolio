@@ -12,7 +12,7 @@
     <meta property="og:type" content="website" />
   </head>
   <body>
-    <a class="skip-link" href="#about">Skip to content</a>
+    <a class="skip-link" href="#main">Skip to content</a>
 
     <canvas id="scene" aria-hidden="true"></canvas>
 
@@ -24,38 +24,15 @@
       </style>
     </noscript>
 
-    <nav class="site-nav" aria-label="Section navigation">
-      <a href="#about">About</a>
-      <a href="#skills">Skills</a>
-      <a href="#projects">Projects</a>
-      <a href="#contact">Contact</a>
-    </nav>
-
-    <header class="hero">
-      <div class="hero-inner">
-        <p class="eyebrow">Portfolio</p>
-        <h1 class="hero-name">Mandip Lal Joshi</h1>
-        <p class="hero-tagline">Cybersecurity Student</p>
-
-        <div class="hero-actions">
-          <a class="cv-link" href="/cv.pdf" download aria-label="Download CV as PDF">
-            DOWNLOAD CV
-          </a>
-        </div>
-      </div>
-
-      <div class="hud" role="group" aria-label="Camera view">
-        <button class="view-toggle" type="button" data-view="tpp" aria-pressed="false" hidden>
-          THIRD PERSON VIEW
-        </button>
-        <button class="view-toggle" type="button" data-view="cockpit" aria-pressed="false" hidden>
-          COCKPIT VIEW
-        </button>
-      </div>
-
-      <a class="scroll-cue" href="#about" aria-label="Scroll to about section">
-        <span aria-hidden="true"></span>
-      </a>
+    <header class="topbar">
+      <a class="topbar-mark" href="#top" aria-label="Mandip Lal Joshi, back to top">M.L. Joshi</a>
+      <nav class="topbar-nav" aria-label="Sections">
+        <a class="br" href="#about">About</a>
+        <a class="br" href="#skills">Skills</a>
+        <a class="br" href="#projects">Projects</a>
+        <a class="br" href="#contact">Contact</a>
+      </nav>
+      <a class="topbar-cv br" href="/cv.pdf" download aria-label="Download CV as PDF">CV</a>
     </header>
 
     <div class="cockpit-frame">
@@ -91,81 +68,258 @@
       </div>
     </div>
 
-    <div class="overlay-backdrop" aria-hidden="true"></div>
-
-    <main class="content">
-      <section id="about" class="panel planet-about">
-        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
-        <div class="panel-heading reveal">
-          <span class="section-glyph" aria-hidden="true"></span>
-          <h2>About</h2>
+    <main id="main" class="content" tabindex="-1">
+      <section id="top" class="hero" aria-labelledby="hero-name">
+        <div class="hero-title">
+          <h1 id="hero-name" class="hero-name reveal-lines">
+            <span class="line"><span class="line-inner">Mandip Lal</span></span>
+            <span class="line"><span class="line-inner">Joshi</span></span>
+          </h1>
         </div>
-        <p class="reveal" style="transition-delay: 0.12s">
-          Write a short introduction here: your background, what drew you to security, and what
-          you are currently focused on learning or building. Two or three sentences is enough.
+
+        <div class="hero-foot">
+          <div class="hero-intro reveal" style="--delay: 0.35s">
+            <p class="hero-role br">Cybersecurity Student</p>
+            <a class="cv-link" href="/cv.pdf" download aria-label="Download CV as PDF">
+              <span>Download CV</span>
+              <span class="cv-arrow" aria-hidden="true">&darr;</span>
+            </a>
+          </div>
+
+          <a class="scroll-cue br" href="#about">Scroll</a>
+
+          <div class="hud" role="group" aria-label="Camera view">
+            <button class="view-toggle br" type="button" data-view="tpp" aria-pressed="false" hidden>
+              Third person
+            </button>
+            <button class="view-toggle br" type="button" data-view="cockpit" aria-pressed="false" hidden>
+              Cockpit
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="about" class="section about" aria-labelledby="about-title" tabindex="-1">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="section-num" aria-hidden="true" data-count="1">01</span>
+            <div class="section-head-text">
+              <h2 id="about-title" class="section-title">About</h2>
+              <p class="section-meta br">01 / Profile</p>
+            </div>
+          </div>
+
+          <!-- Placeholder statement: replace with one bold sentence of your own. -->
+          <p class="statement reveal-lines">
+            <span class="line"><span class="line-inner">Write one bold</span></span>
+            <span class="line"><span class="line-inner">sentence about</span></span>
+            <span class="line"><span class="line-inner">who you are and</span></span>
+            <span class="line"><span class="line-inner">what you secure.</span></span>
+          </p>
+
+          <div class="about-body">
+            <p class="body-copy reveal">
+              Write a short introduction here: your background, what drew you to security, and what
+              you are currently focused on learning or building. Two or three sentences is enough.
+            </p>
+
+            <dl class="facts reveal" style="--delay: 0.12s">
+              <div class="fact">
+                <dt class="br">Based in</dt>
+                <dd>Your city</dd>
+              </div>
+              <div class="fact">
+                <dt class="br">Focus</dt>
+                <dd>Your focus area</dd>
+              </div>
+              <div class="fact">
+                <dt class="br">Status</dt>
+                <dd>Your current status</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section id="skills" class="section skills" aria-labelledby="skills-title" tabindex="-1">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="section-num" aria-hidden="true" data-count="2">02</span>
+            <div class="section-head-text">
+              <h2 id="skills-title" class="section-title">Skills</h2>
+              <p class="section-meta br">02 / Spec sheet</p>
+            </div>
+          </div>
+
+          <table class="spec reveal">
+            <caption class="sr-only">Skills</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="spec-idx">Idx</th>
+                <th scope="col">Skill</th>
+                <th scope="col" class="spec-type">Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="spec-idx"><span class="br">01</span></td>
+                <th scope="row"><span>Network Security</span></th>
+                <td class="spec-type">Domain</td>
+              </tr>
+              <tr>
+                <td class="spec-idx"><span class="br">02</span></td>
+                <th scope="row"><span>Linux</span></th>
+                <td class="spec-type">Platform</td>
+              </tr>
+              <tr>
+                <td class="spec-idx"><span class="br">03</span></td>
+                <th scope="row"><span>Python</span></th>
+                <td class="spec-type">Language</td>
+              </tr>
+              <tr>
+                <td class="spec-idx"><span class="br">04</span></td>
+                <th scope="row"><span>Web Application Security</span></th>
+                <td class="spec-type">Domain</td>
+              </tr>
+              <tr>
+                <td class="spec-idx"><span class="br">05</span></td>
+                <th scope="row"><span>CTF and Wargames</span></th>
+                <td class="spec-type">Practice</td>
+              </tr>
+              <tr>
+                <td class="spec-idx"><span class="br">06</span></td>
+                <th scope="row"><span>Cloud Security</span></th>
+                <td class="spec-type">Domain</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">Replace these rows with your own tools, languages, and areas of focus.</p>
+        </div>
+      </section>
+
+      <section id="projects" class="projects" aria-labelledby="projects-title" tabindex="-1">
+        <div class="section projects-head">
+          <div class="wrap">
+            <div class="section-head reveal">
+              <span class="section-num" aria-hidden="true" data-count="3">03</span>
+              <div class="section-head-text">
+                <h2 id="projects-title" class="section-title">Projects</h2>
+                <p class="section-meta br">03 / Selected work</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <article class="slab slab-navy" data-scene-nudge="-0.7 0.3" aria-labelledby="project-1-title">
+          <div class="slab-inner">
+            <p class="slab-meta br">01 / Category</p>
+            <span class="slab-num" aria-hidden="true" data-count="1">01</span>
+            <div class="slab-body">
+              <h3 id="project-1-title" class="slab-title reveal-lines">
+                <span class="line"><span class="line-inner">Project One</span></span>
+              </h3>
+              <p class="slab-desc reveal" style="--delay: 0.2s">One sentence describing what the project does and the security concept it demonstrates.</p>
+              <a class="slab-link br reveal" style="--delay: 0.3s" href="https://github.com/yourusername/project-one">View on GitHub<span class="sr-only">: Project One</span></a>
+            </div>
+          </div>
+        </article>
+
+        <article class="slab slab-charcoal" data-scene-nudge="0.7 -0.25" aria-labelledby="project-2-title">
+          <div class="slab-inner">
+            <p class="slab-meta br">02 / Category</p>
+            <span class="slab-num" aria-hidden="true" data-count="2">02</span>
+            <div class="slab-body">
+              <h3 id="project-2-title" class="slab-title reveal-lines">
+                <span class="line"><span class="line-inner">Project Two</span></span>
+              </h3>
+              <p class="slab-desc reveal" style="--delay: 0.2s">One sentence describing what the project does and the security concept it demonstrates.</p>
+              <a class="slab-link br reveal" style="--delay: 0.3s" href="https://github.com/yourusername/project-two">View on GitHub<span class="sr-only">: Project Two</span></a>
+            </div>
+          </div>
+        </article>
+
+        <article class="slab slab-teal" data-scene-nudge="-0.3 -0.45" aria-labelledby="project-3-title">
+          <div class="slab-inner">
+            <p class="slab-meta br">03 / Category</p>
+            <span class="slab-num" aria-hidden="true" data-count="3">03</span>
+            <div class="slab-body">
+              <h3 id="project-3-title" class="slab-title reveal-lines">
+                <span class="line"><span class="line-inner">Project Three</span></span>
+              </h3>
+              <p class="slab-desc reveal" style="--delay: 0.2s">One sentence describing what the project does and the security concept it demonstrates.</p>
+              <a class="slab-link br reveal" style="--delay: 0.3s" href="https://github.com/yourusername/project-three">View on GitHub<span class="sr-only">: Project Three</span></a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="statement-section" aria-label="Statement" data-scene-nudge="0 0.5">
+        <div class="fog" aria-hidden="true">
+          <div class="fog-layer fog-back" data-parallax="-0.14"></div>
+          <div class="fog-layer fog-mid" data-parallax="0.1"></div>
+          <div class="fog-layer fog-front" data-parallax="0.26"></div>
+        </div>
+        <!-- Placeholder statement: replace with a line in your own voice. -->
+        <p class="statement-big reveal-lines">
+          <span class="line"><span class="line-inner">Every system</span></span>
+          <span class="line"><span class="line-inner">has a story.</span></span>
+          <span class="line"><span class="line-inner">Learn to read it.</span></span>
         </p>
       </section>
 
-      <section id="skills" class="panel planet-skills">
-        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
-        <div class="panel-heading reveal">
-          <span class="section-glyph" aria-hidden="true"></span>
-          <h2>Skills</h2>
-        </div>
-        <ul class="chip-list reveal" style="transition-delay: 0.12s">
-          <li>Network Security</li>
-          <li>Linux</li>
-          <li>Python</li>
-          <li>Web Application Security</li>
-          <li>CTF and Wargames</li>
-          <li>Cloud Security</li>
-        </ul>
-        <p class="panel-note reveal" style="transition-delay: 0.2s">
-          Replace this list with your own tools, languages, and areas of focus.
-        </p>
-      </section>
+      <section id="contact" class="section contact" aria-labelledby="contact-title" tabindex="-1">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <span class="section-num" aria-hidden="true" data-count="4">04</span>
+            <div class="section-head-text">
+              <h2 id="contact-title" class="section-title">Contact</h2>
+              <p class="section-meta br">04 / Channels</p>
+            </div>
+          </div>
 
-      <section id="projects" class="panel planet-projects">
-        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
-        <div class="panel-heading reveal">
-          <span class="section-glyph" aria-hidden="true"></span>
-          <h2>Projects</h2>
+          <ul class="contact-table reveal">
+            <li>
+              <a href="mailto:you@example.com">
+                <span class="contact-key br">Email</span>
+                <span class="contact-val">you@example.com</span>
+                <span class="contact-go" aria-hidden="true">&nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/yourusername">
+                <span class="contact-key br">GitHub</span>
+                <span class="contact-val">github.com/yourusername</span>
+                <span class="contact-go" aria-hidden="true">&nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://www.linkedin.com/in/yourusername">
+                <span class="contact-key br">LinkedIn</span>
+                <span class="contact-val">linkedin.com/in/yourusername</span>
+                <span class="contact-go" aria-hidden="true">&nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="/cv.pdf" download aria-label="Download CV as PDF">
+                <span class="contact-key br">CV</span>
+                <span class="contact-val">cv.pdf</span>
+                <span class="contact-go" aria-hidden="true">&darr;</span>
+              </a>
+            </li>
+          </ul>
         </div>
-        <div class="project-grid">
-          <article class="project-card reveal" style="transition-delay: 0.1s">
-            <h3>Project One</h3>
-            <p>One or two sentences describing what the project does and the security concept it demonstrates.</p>
-            <a href="https://github.com/yourusername/project-one">View on GitHub</a>
-          </article>
-
-          <article class="project-card reveal" style="transition-delay: 0.2s">
-            <h3>Project Two</h3>
-            <p>One or two sentences describing what the project does and the security concept it demonstrates.</p>
-            <a href="https://github.com/yourusername/project-two">View on GitHub</a>
-          </article>
-
-          <article class="project-card reveal" style="transition-delay: 0.3s">
-            <h3>Project Three</h3>
-            <p>One or two sentences describing what the project does and the security concept it demonstrates.</p>
-            <a href="https://github.com/yourusername/project-three">View on GitHub</a>
-          </article>
-        </div>
-      </section>
-
-      <section id="contact" class="panel planet-contact">
-        <button type="button" class="panel-close" hidden aria-label="Close and return to the main view">Close</button>
-        <div class="panel-heading reveal">
-          <span class="section-glyph" aria-hidden="true"></span>
-          <h2>Contact</h2>
-        </div>
-        <ul class="contact-list reveal" style="transition-delay: 0.12s">
-          <li><a href="mailto:you@example.com">you@example.com</a></li>
-          <li><a href="https://github.com/yourusername">GitHub</a></li>
-          <li><a href="https://www.linkedin.com/in/yourusername">LinkedIn</a></li>
-          <li><a href="/cv.pdf" download>Download CV</a></li>
-        </ul>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-row">
+        <span class="footer-role br">Cybersecurity Student</span>
+        <a class="footer-top br" href="#top">Back to top</a>
+      </div>
+      <div class="wordmark" aria-hidden="true">
+        <span class="wordmark-text">Mandip Lal Joshi</span>
+      </div>
+    </footer>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

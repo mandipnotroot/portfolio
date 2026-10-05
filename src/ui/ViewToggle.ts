@@ -5,8 +5,8 @@ interface ViewToggleHandlers {
 }
 
 const LABELS: Record<Exclude<ViewMode, "fpp">, string> = {
-  tpp: "THIRD PERSON VIEW",
-  cockpit: "COCKPIT VIEW"
+  tpp: "Third person",
+  cockpit: "Cockpit"
 };
 
 export function initViewToggle(buttons: HTMLButtonElement[], handlers: ViewToggleHandlers): void {
@@ -19,7 +19,7 @@ export function initViewToggle(buttons: HTMLButtonElement[], handlers: ViewToggl
         continue;
       }
       const isActive = mode === buttonMode;
-      button.textContent = isActive ? "FIRST PERSON VIEW" : LABELS[buttonMode];
+      button.textContent = isActive ? "First person" : LABELS[buttonMode];
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
     }
     document.body.classList.toggle("cockpit-active", mode === "cockpit");

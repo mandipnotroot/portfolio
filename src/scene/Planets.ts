@@ -26,6 +26,21 @@ const PALETTES: Palette[] = [
   { colorA: [0.04, 0.04, 0.05], colorB: [0.52, 0.56, 0.6], glow: [0.6, 0.65, 0.75] }
 ];
 
+// The hero's focal planet: a cold, desaturated body that holds still in front
+// of the camera so the hero name can read as sitting behind it.
+const FOCAL_PALETTE: Palette = {
+  colorA: [0.025, 0.035, 0.055],
+  colorB: [0.44, 0.52, 0.62],
+  glow: [0.46, 0.56, 0.72]
+};
+const FOCAL_POSITION = { x: 4.6, y: -2.4, z: -6 };
+const FOCAL_RADIUS_WIDE = 1.9;
+const FOCAL_RADIUS_NARROW = 0.9;
+// Horizontal placement per unit of aspect ratio, which keeps the planet at the
+// same fraction of the screen width (just right of center) at the focal depth.
+const FOCAL_X_PER_ASPECT = 2.9;
+const FOCAL_Y_NARROW = -1.0;
+
 const CORE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorldPosition;
@@ -172,6 +187,7 @@ interface PlanetHandle {
   hoverTarget: number;
   hoverCurrent: number;
   pulse: number;
+  fixed: boolean;
 }
 
 export class Planets {
@@ -181,6 +197,7 @@ export class Planets {
   private readonly coreGeometry: SphereGeometry;
   private readonly atmosphereGeometry: SphereGeometry;
   private readonly ringGeometry: RingGeometry;
+  private readonly focal: PlanetHandle;
 
   constructor(isCompact: boolean) {
     this.group = new Group();
@@ -196,86 +213,120 @@ export class Planets {
 
     for (let i = 0; i < count; i++) {
       const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
-      const radius = randomRange(0.9, 2.5);
-      const hasRing = Math.random() < 0.35;
+      this.createPlanet(palette, randomRange(0.9, 2.5), Math.random() < 0.35, octaves, wrapRange, false);
+    }
 
-      const coreMaterial = new ShaderMaterial({
-        uniforms: {
-          uLightDirection: { value: new Vector3(4, 2.5, 5) },
-          uBaseColorA: { value: palette.colorA },
-          uBaseColorB: { value: palette.colorB },
-          uCameraPosition: { value: new Vector3() },
-          uSeed: { value: randomRange(0, 100) },
-          uTime: { value: 0 },
-          uHighlight: { value: 0 }
-        },
-        vertexShader: CORE_VERTEX_SHADER,
-        fragmentShader: createCoreFragmentShader(octaves)
-      });
-      const core = new Mesh(this.coreGeometry, coreMaterial);
+    this.focal = this.createPlanet(FOCAL_PALETTE, FOCAL_RADIUS_WIDE, false, octaves, wrapRange, true);
+    this.focal.offsetX = FOCAL_POSITION.x;
+    this.focal.offsetY = FOCAL_POSITION.y;
+    this.focal.baseZ = FOCAL_POSITION.z;
+    this.focal.rotationSpeed = 0.02;
+  }
 
-      const atmosphereMaterial = new ShaderMaterial({
-        uniforms: { uGlowColor: { value: palette.glow }, uHighlight: { value: 0 } },
-        vertexShader: ATMOSPHERE_VERTEX_SHADER,
-        fragmentShader: ATMOSPHERE_FRAGMENT_SHADER,
+  private createPlanet(
+    palette: Palette,
+    radius: number,
+    hasRing: boolean,
+    octaves: number,
+    wrapRange: number,
+    fixed: boolean
+  ): PlanetHandle {
+    const coreMaterial = new ShaderMaterial({
+      uniforms: {
+        uLightDirection: { value: new Vector3(4, 2.5, 5) },
+        uBaseColorA: { value: palette.colorA },
+        uBaseColorB: { value: palette.colorB },
+        uCameraPosition: { value: new Vector3() },
+        uSeed: { value: randomRange(0, 100) },
+        uTime: { value: 0 },
+        uHighlight: { value: 0 }
+      },
+      vertexShader: CORE_VERTEX_SHADER,
+      fragmentShader: createCoreFragmentShader(octaves)
+    });
+    const core = new Mesh(this.coreGeometry, coreMaterial);
+
+    const atmosphereMaterial = new ShaderMaterial({
+      uniforms: { uGlowColor: { value: palette.glow }, uHighlight: { value: 0 } },
+      vertexShader: ATMOSPHERE_VERTEX_SHADER,
+      fragmentShader: ATMOSPHERE_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+      side: BackSide,
+      blending: AdditiveBlending
+    });
+    const atmosphere = new Mesh(this.atmosphereGeometry, atmosphereMaterial);
+
+    const planetGroup = new Group();
+    planetGroup.scale.setScalar(radius);
+    planetGroup.add(core, atmosphere);
+
+    let ringMaterial: ShaderMaterial | null = null;
+    const ringTilt = randomRange(-0.5, 0.5);
+
+    if (hasRing) {
+      ringMaterial = new ShaderMaterial({
+        uniforms: { uColor: { value: palette.colorB } },
+        vertexShader: RING_VERTEX_SHADER,
+        fragmentShader: RING_FRAGMENT_SHADER,
         transparent: true,
         depthWrite: false,
-        side: BackSide,
+        side: DoubleSide,
         blending: AdditiveBlending
       });
-      const atmosphere = new Mesh(this.atmosphereGeometry, atmosphereMaterial);
-
-      const planetGroup = new Group();
-      planetGroup.scale.setScalar(radius);
-      planetGroup.add(core, atmosphere);
-
-      let ringMaterial: ShaderMaterial | null = null;
-      const ringTilt = randomRange(-0.5, 0.5);
-
-      if (hasRing) {
-        ringMaterial = new ShaderMaterial({
-          uniforms: { uColor: { value: palette.colorB } },
-          vertexShader: RING_VERTEX_SHADER,
-          fragmentShader: RING_FRAGMENT_SHADER,
-          transparent: true,
-          depthWrite: false,
-          side: DoubleSide,
-          blending: AdditiveBlending
-        });
-        const ring = new Mesh(this.ringGeometry, ringMaterial);
-        ring.rotation.x = Math.PI / 2 + ringTilt;
-        planetGroup.add(ring);
-      }
-
-      const offsetX = randomRange(-16, 16);
-      const offsetY = randomRange(-9, 9);
-      const baseZ = randomRange(-wrapRange / 2, wrapRange / 2);
-
-      planetGroup.rotation.z = randomRange(0, Math.PI * 2);
-      planetGroup.position.set(offsetX, offsetY, baseZ);
-
-      this.group.add(planetGroup);
-
-      this.planets.push({
-        group: planetGroup,
-        coreMesh: core,
-        coreMaterial,
-        atmosphereMaterial,
-        ringMaterial,
-        radius,
-        offsetX,
-        offsetY,
-        baseZ,
-        wrapRange,
-        travelSpeed: randomRange(1.4, 4.2),
-        rotationSpeed: randomRange(0.03, 0.12),
-        ringTilt,
-        travel: 0,
-        hoverTarget: 0,
-        hoverCurrent: 0,
-        pulse: 0
-      });
+      const ring = new Mesh(this.ringGeometry, ringMaterial);
+      ring.rotation.x = Math.PI / 2 + ringTilt;
+      planetGroup.add(ring);
     }
+
+    const offsetX = randomRange(-16, 16);
+    const offsetY = randomRange(-9, 9);
+    const baseZ = randomRange(-wrapRange / 2, wrapRange / 2);
+
+    planetGroup.rotation.z = randomRange(0, Math.PI * 2);
+    planetGroup.position.set(offsetX, offsetY, baseZ);
+
+    this.group.add(planetGroup);
+
+    const handle: PlanetHandle = {
+      group: planetGroup,
+      coreMesh: core,
+      coreMaterial,
+      atmosphereMaterial,
+      ringMaterial,
+      radius,
+      offsetX,
+      offsetY,
+      baseZ,
+      wrapRange,
+      travelSpeed: randomRange(1.4, 4.2),
+      rotationSpeed: randomRange(0.03, 0.12),
+      ringTilt,
+      travel: 0,
+      hoverTarget: 0,
+      hoverCurrent: 0,
+      pulse: 0,
+      fixed
+    };
+    this.planets.push(handle);
+    return handle;
+  }
+
+  /** Keeps the focal planet framed beside the hero name on portrait and landscape screens. */
+  setViewportAspect(aspect: number): void {
+    const narrow = aspect < 1;
+    this.focal.offsetX = Math.min(aspect * FOCAL_X_PER_ASPECT, FOCAL_POSITION.x);
+    this.focal.offsetY = narrow ? FOCAL_Y_NARROW : FOCAL_POSITION.y;
+    this.focal.radius = narrow ? FOCAL_RADIUS_NARROW : FOCAL_RADIUS_WIDE;
+  }
+
+  /** World position and current scaled radius of the focal planet. The vector is live; do not mutate it. */
+  getFocalPosition(): Vector3 {
+    return this.focal.group.position;
+  }
+
+  getFocalRadius(): number {
+    return this.focal.group.scale.x;
   }
 
   update(elapsed: number, delta: number, motionScale: number, cameraPosition: Vector3): void {
@@ -285,9 +336,13 @@ export class Planets {
       planet.coreMaterial.uniforms.uTime.value = elapsed;
       planet.coreMaterial.uniforms.uCameraPosition.value.copy(cameraPosition);
 
-      planet.travel += delta * planet.travelSpeed * motionScale;
-      const z = ((((planet.baseZ - planet.travel) + planet.wrapRange / 2) % planet.wrapRange) + planet.wrapRange) % planet.wrapRange - planet.wrapRange / 2;
-      planet.group.position.set(planet.offsetX, planet.offsetY, z);
+      if (planet.fixed) {
+        planet.group.position.set(planet.offsetX, planet.offsetY, planet.baseZ);
+      } else {
+        planet.travel += delta * planet.travelSpeed * motionScale;
+        const z = ((((planet.baseZ - planet.travel) + planet.wrapRange / 2) % planet.wrapRange) + planet.wrapRange) % planet.wrapRange - planet.wrapRange / 2;
+        planet.group.position.set(planet.offsetX, planet.offsetY, z);
+      }
 
       planet.group.rotation.y += planet.rotationSpeed * delta * motionScale;
 

@@ -1,4 +1,4 @@
-import { Clock, Color, FogExp2, Mesh, Object3D, Raycaster, Scene as ThreeScene, Vector2, WebGLRenderer } from "three";
+import { Clock, Color, FogExp2, MathUtils, Mesh, Object3D, Raycaster, Scene as ThreeScene, Vector2, Vector3, WebGLRenderer } from "three";
 import { Camera, ViewMode } from "./Camera";
 import { DESTINATION_DEFS, Destinations, getLandingCameraOffset } from "./Destinations";
 import { Galaxy } from "./Galaxy";
@@ -20,6 +20,9 @@ const THROTTLE_FRAME_INTERVAL = 1000 / 30;
 const THROTTLE_ENGAGE_FRAME_TIME = 1000 / 40;
 const FRAME_TIME_SMOOTHING = 0.08;
 
+/** Viewport pixel coordinates of the focal planet's center and radius; radius is 0 when it is off screen. */
+export type FocalListener = (x: number, y: number, radius: number) => void;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
@@ -39,6 +42,10 @@ export class SpaceScene {
   private readonly clock: Clock;
   private readonly raycaster = new Raycaster();
   private readonly pointerNdc = new Vector2();
+  private readonly focalNdc = new Vector3();
+  private focalListener: FocalListener | null = null;
+  private viewportWidth = 1;
+  private viewportHeight = 1;
 
   private reducedMotion: boolean;
   private motionScale: number;
@@ -298,6 +305,14 @@ export class SpaceScene {
     return true;
   }
 
+  setSectionNudge(x: number, y: number): void {
+    this.camera.setSectionNudge(x, y);
+  }
+
+  onFocalProjected(listener: FocalListener | null): void {
+    this.focalListener = listener;
+  }
+
   getViewMode(): ViewMode {
     return this.viewMode;
   }
@@ -390,9 +405,12 @@ export class SpaceScene {
     const maxPixelRatio = isCompact ? MAX_PIXEL_RATIO_MOBILE : MAX_PIXEL_RATIO_DESKTOP;
     const pixelRatio = Math.min(window.devicePixelRatio, maxPixelRatio);
 
+    this.viewportWidth = width;
+    this.viewportHeight = height;
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height);
     this.camera.setAspect(width / height);
+    this.planets.setViewportAspect(width / height);
     this.stars.setPixelRatio(pixelRatio);
   }
 
@@ -539,14 +557,37 @@ export class SpaceScene {
     this.spaceship.update(elapsed, delta, this.motionScale, this.camera.getOrbitAzimuth(), this.camera.getOrbitPolar());
 
     this.renderer.render(this.scene, this.camera.instance);
+    this.emitFocalProjection();
 
     if (!this.renderSuspended) {
       this.frameId = requestAnimationFrame(this.tick);
     }
   };
 
+  private emitFocalProjection(): void {
+    if (!this.focalListener) {
+      return;
+    }
+    const cameraInstance = this.camera.instance;
+    const focal = this.planets.getFocalPosition();
+    this.focalNdc.copy(focal).project(cameraInstance);
+    if (this.focalNdc.z > 1 || this.focalNdc.z < -1) {
+      this.focalListener(0, 0, 0);
+      return;
+    }
+    const distance = cameraInstance.position.distanceTo(focal);
+    const halfHeightAtDepth = distance * Math.tan(MathUtils.degToRad(cameraInstance.fov) / 2);
+    const radius = (this.planets.getFocalRadius() / halfHeightAtDepth) * (this.viewportHeight / 2);
+    this.focalListener(
+      ((this.focalNdc.x + 1) / 2) * this.viewportWidth,
+      ((1 - this.focalNdc.y) / 2) * this.viewportHeight,
+      radius
+    );
+  }
+
   dispose(): void {
     this.isDisposed = true;
+    this.focalListener = null;
     if (this.frameId !== null) {
       cancelAnimationFrame(this.frameId);
       this.frameId = null;

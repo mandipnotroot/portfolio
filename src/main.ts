@@ -1,9 +1,14 @@
+import "@fontsource/anton/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
 import "./styles.css";
 import { SpaceScene } from "./scene/Scene";
 import { initCockpitControls } from "./ui/CockpitControls";
 import { initCVButton } from "./ui/CVButton";
+import { initHeroFocal } from "./ui/HeroFocal";
+import { initParallax } from "./ui/Parallax";
+import { initSceneNudge } from "./ui/SceneNudge";
 import { initScrollReveal } from "./ui/ScrollReveal";
-import { initSectionOverlay } from "./ui/SectionOverlay";
 import { initViewToggle } from "./ui/ViewToggle";
 
 function isWebGLAvailable(): boolean {
@@ -18,6 +23,15 @@ function isWebGLAvailable(): boolean {
   }
 }
 
+function scrollToSection(id: string, reducedMotion: boolean): void {
+  const section = document.getElementById(id);
+  if (!section) {
+    return;
+  }
+  section.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  section.focus({ preventScroll: true });
+}
+
 function bootstrap(): void {
   const canvas = document.getElementById("scene") as HTMLCanvasElement | null;
   const cvLink = document.querySelector<HTMLAnchorElement>(".cv-link");
@@ -26,13 +40,14 @@ function bootstrap(): void {
   if (cvLink) {
     initCVButton(cvLink, reducedMotion);
   }
+  initScrollReveal(reducedMotion);
+  const disposeParallax = initParallax(reducedMotion);
 
   if (!canvas || !isWebGLAvailable()) {
     document.body.classList.add("no-webgl");
     if (canvas) {
       canvas.style.display = "none";
     }
-    initScrollReveal(".reveal", reducedMotion);
     return;
   }
 
@@ -50,13 +65,19 @@ function bootstrap(): void {
   }
 
   initCockpitControls(scene);
+  scene.onDestinationSelect((id) => scrollToSection(id, reducedMotion));
 
-  const disposeSectionOverlay = initSectionOverlay(scene, reducedMotion);
+  const disposeNudge = initSceneNudge(scene);
+  const hero = document.querySelector<HTMLElement>(".hero");
+  const heroTitle = document.querySelector<HTMLElement>(".hero-title");
+  const disposeHeroFocal = hero && heroTitle ? initHeroFocal(scene, hero, heroTitle) : () => {};
 
   window.addEventListener(
     "pagehide",
     () => {
-      disposeSectionOverlay();
+      disposeParallax();
+      disposeNudge();
+      disposeHeroFocal();
       scene.dispose();
     },
     { once: true }

@@ -6,6 +6,9 @@ const OFFSET_LERP_FACTOR = 2.4;
 const BLEND_LERP_FACTOR = 1.6;
 const ORBIT_LERP_FACTOR = 5.5;
 const LANDING_LERP_FACTOR = 1.1;
+// Deliberately slower than the pointer offset so a section change reads as a
+// heavy drift of the whole view rather than a twitch.
+const NUDGE_LERP_FACTOR = 0.9;
 const ORBIT_SENSITIVITY = 0.0035;
 const MAX_AZIMUTH = Math.PI * 0.42;
 const MAX_POLAR = 0.55;
@@ -76,6 +79,8 @@ export class Camera {
   private readonly currentOffset = new Vector2(0, 0);
   private scrollOffset = 0;
   private targetScrollOffset = 0;
+  private readonly nudge = new Vector2(0, 0);
+  private readonly targetNudge = new Vector2(0, 0);
 
   constructor(aspect: number) {
     this.instance = new PerspectiveCamera(50, aspect, 0.1, 200);
@@ -156,6 +161,14 @@ export class Camera {
     this.targetScrollOffset = normalizedScroll;
   }
 
+  /** Small cosmetic offset of the first person view, driven by the content section in view. */
+  setSectionNudge(x: number, y: number): void {
+    this.targetNudge.set(x, y);
+    if (this.reducedMotion) {
+      this.nudge.copy(this.targetNudge);
+    }
+  }
+
   onOrbitDrag(deltaX: number, deltaY: number): void {
     this.orbitAzimuthTarget = clamp(this.orbitAzimuthTarget - deltaX * ORBIT_SENSITIVITY, -MAX_AZIMUTH, MAX_AZIMUTH);
     this.orbitPolarTarget = clamp(this.orbitPolarTarget + deltaY * ORBIT_SENSITIVITY, -MAX_POLAR, MAX_POLAR);
@@ -177,6 +190,7 @@ export class Camera {
     const offsetLerp = 1 - Math.exp(-OFFSET_LERP_FACTOR * delta);
     this.currentOffset.lerp(this.targetOffset, offsetLerp);
     this.scrollOffset += (this.targetScrollOffset - this.scrollOffset) * offsetLerp;
+    this.nudge.lerp(this.targetNudge, 1 - Math.exp(-NUDGE_LERP_FACTOR * delta));
 
     const blendLerp = 1 - Math.exp(-BLEND_LERP_FACTOR * delta);
     this.modeBlend += (this.modeBlendTarget - this.modeBlend) * blendLerp;
@@ -218,8 +232,8 @@ export class Camera {
     const landingLerp = this.reducedMotion ? 1 : 1 - Math.exp(-LANDING_LERP_FACTOR * delta);
     this.landingProgress += (this.landingProgressTarget - this.landingProgress) * landingLerp;
 
-    const fppX = FPP_BASE.x + this.currentOffset.x;
-    const fppY = FPP_BASE.y + this.currentOffset.y - this.scrollOffset * 0.6 * motionScale;
+    const fppX = FPP_BASE.x + this.currentOffset.x + this.nudge.x * motionScale;
+    const fppY = FPP_BASE.y + this.currentOffset.y + this.nudge.y * motionScale - this.scrollOffset * 0.6 * motionScale;
     const fppZ = FPP_BASE.z + this.scrollOffset * 0.8 * motionScale;
 
     const tppX = TPP_PIVOT.x + TPP_RADIUS * Math.sin(this.orbitAzimuth) * Math.cos(this.orbitPolar);
