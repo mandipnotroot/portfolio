@@ -26,20 +26,22 @@ const PALETTES: Palette[] = [
   { colorA: [0.04, 0.04, 0.05], colorB: [0.52, 0.56, 0.6], glow: [0.6, 0.65, 0.75] }
 ];
 
-// The hero's focal planet: a cold, desaturated body that holds still in front
-// of the camera so the hero name can read as sitting behind it.
+// The hero's focal planet: a cold, desaturated body that holds still in the
+// open space to the lower right of the hero name, clear of the lettering.
 const FOCAL_PALETTE: Palette = {
   colorA: [0.025, 0.035, 0.055],
   colorB: [0.44, 0.52, 0.62],
   glow: [0.46, 0.56, 0.72]
 };
-const FOCAL_POSITION = { x: 4.6, y: -2.4, z: -6 };
-const FOCAL_RADIUS_WIDE = 1.9;
-const FOCAL_RADIUS_NARROW = 0.9;
-// Horizontal placement per unit of aspect ratio, which keeps the planet at the
-// same fraction of the screen width (just right of center) at the focal depth.
-const FOCAL_X_PER_ASPECT = 2.9;
-const FOCAL_Y_NARROW = -1.0;
+const FOCAL_POSITION = { x: 7, y: -2.65, z: -6 };
+const FOCAL_RADIUS_WIDE = 1.5;
+const FOCAL_RADIUS_NARROW = 0.7;
+// Horizontal placement per unit of aspect ratio. At the focal depth this keeps
+// the planet at a fixed fraction of the screen width, so it stays beside the
+// short second line of the name instead of covering it.
+const FOCAL_X_PER_ASPECT_WIDE = 4.4;
+const FOCAL_X_PER_ASPECT_NARROW = 3.15;
+const FOCAL_Y_NARROW = -2.85;
 
 const CORE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
@@ -315,7 +317,7 @@ export class Planets {
   /** Keeps the focal planet framed beside the hero name on portrait and landscape screens. */
   setViewportAspect(aspect: number): void {
     const narrow = aspect < 1;
-    this.focal.offsetX = Math.min(aspect * FOCAL_X_PER_ASPECT, FOCAL_POSITION.x);
+    this.focal.offsetX = aspect * (narrow ? FOCAL_X_PER_ASPECT_NARROW : FOCAL_X_PER_ASPECT_WIDE);
     this.focal.offsetY = narrow ? FOCAL_Y_NARROW : FOCAL_POSITION.y;
     this.focal.radius = narrow ? FOCAL_RADIUS_NARROW : FOCAL_RADIUS_WIDE;
   }

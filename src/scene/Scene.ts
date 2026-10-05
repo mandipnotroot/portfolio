@@ -1,4 +1,4 @@
-import { Clock, Color, FogExp2, MathUtils, Mesh, Object3D, Raycaster, Scene as ThreeScene, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, FogExp2, MathUtils, Mesh, Object3D, Raycaster, Scene as ThreeScene, Timer, Vector2, Vector3, WebGLRenderer } from "three";
 import { Camera, ViewMode } from "./Camera";
 import { DESTINATION_DEFS, Destinations, getLandingCameraOffset } from "./Destinations";
 import { Galaxy } from "./Galaxy";
@@ -20,6 +20,31 @@ const THROTTLE_FRAME_INTERVAL = 1000 / 30;
 const THROTTLE_ENGAGE_FRAME_TIME = 1000 / 40;
 const FRAME_TIME_SMOOTHING = 0.08;
 
+// Scroll warp: scroll speed (in viewport heights per second) mapped to a
+// 0 to 1 streak amount, rising quickly and settling slowly.
+const WARP_SPEED_FLOOR = 0.35;
+const WARP_SPEED_RANGE = 4;
+const WARP_ATTACK = 9;
+const WARP_RELEASE = 2.2;
+const WARP_TRAVEL_BOOST = 2.5;
+
+// Hover raycasts run whenever the pointer moved this frame, and otherwise only
+// every few frames to catch planets drifting under a still pointer.
+const IDLE_HOVER_FRAME_INTERVAL = 6;
+
+/**
+ * Devices that ask to save data or report very little memory or very few
+ * cores get the compact scene budget regardless of screen width.
+ */
+function isLowPowerDevice(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  return (
+    nav.connection?.saveData === true ||
+    (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) ||
+    (nav.hardwareConcurrency !== undefined && nav.hardwareConcurrency <= 2)
+  );
+}
+
 /** Viewport pixel coordinates of the focal planet's center and radius; radius is 0 when it is off screen. */
 export type FocalListener = (x: number, y: number, radius: number) => void;
 
@@ -39,13 +64,21 @@ export class SpaceScene {
   private readonly spaceship: Spaceship;
   private readonly destinations: Destinations;
   private readonly interactiveMeshes: Mesh[];
-  private readonly clock: Clock;
+  private readonly timer = new Timer();
   private readonly raycaster = new Raycaster();
   private readonly pointerNdc = new Vector2();
   private readonly focalNdc = new Vector3();
   private focalListener: FocalListener | null = null;
   private viewportWidth = 1;
   private viewportHeight = 1;
+  private maxScroll = 1;
+  private scrollY = 0;
+  private lastTickScrollY = 0;
+  private warp = 0;
+  private pointerMoved = false;
+  private idleHoverFrames = 0;
+  private readonly onDocumentResize = (): void => this.measureScroll();
+  private readonly documentResizeObserver = new ResizeObserver(this.onDocumentResize);
 
   private reducedMotion: boolean;
   private motionScale: number;
@@ -181,6 +214,7 @@ export class SpaceScene {
         this.frameId = null;
       }
     } else if (!this.isDisposed && !this.renderSuspended && this.frameId === null) {
+      this.lastTickScrollY = this.scrollY;
       this.frameId = requestAnimationFrame(this.tick);
     }
   };
@@ -192,7 +226,7 @@ export class SpaceScene {
     this.reducedMotion = this.motionQuery.matches;
     this.motionScale = this.reducedMotion ? 0.06 : 1;
 
-    const isCompact = window.innerWidth < COMPACT_WIDTH_THRESHOLD;
+    const isCompact = window.innerWidth < COMPACT_WIDTH_THRESHOLD || isLowPowerDevice();
     this.isCompact = isCompact;
     this.throttled = isCompact;
 
@@ -226,8 +260,6 @@ export class SpaceScene {
       this.lighting.group,
       this.spaceship.group
     );
-
-    this.clock = new Clock();
 
     this.handleResize();
     this.bindEvents();
@@ -313,6 +345,11 @@ export class SpaceScene {
     this.focalListener = listener;
   }
 
+  /** Turn the first person view toward a destination planet, or back to rest with null. */
+  setSectionFocus(id: string | null): void {
+    this.camera.setFocusTarget(id ? this.destinations.getPositionFor(id) : null);
+  }
+
   getViewMode(): ViewMode {
     return this.viewMode;
   }
@@ -372,6 +409,7 @@ export class SpaceScene {
     window.addEventListener("touchmove", this.onTouchMove, { passive: true });
     window.addEventListener("touchend", this.onTouchEnd, { passive: true });
     window.addEventListener("scroll", this.onScroll, { passive: true });
+    this.documentResizeObserver.observe(document.body);
     this.canvas.addEventListener("pointerdown", this.onCanvasPointerDown);
     this.canvas.addEventListener("pointermove", this.onCanvasPointerDrag);
     this.canvas.addEventListener("pointerup", this.onCanvasPointerUp);
@@ -388,6 +426,7 @@ export class SpaceScene {
     window.removeEventListener("touchmove", this.onTouchMove);
     window.removeEventListener("touchend", this.onTouchEnd);
     window.removeEventListener("scroll", this.onScroll);
+    this.documentResizeObserver.disconnect();
     this.canvas.removeEventListener("pointerdown", this.onCanvasPointerDown);
     this.canvas.removeEventListener("pointermove", this.onCanvasPointerDrag);
     this.canvas.removeEventListener("pointerup", this.onCanvasPointerUp);
@@ -411,6 +450,7 @@ export class SpaceScene {
     this.renderer.setSize(width, height);
     this.camera.setAspect(width / height);
     this.planets.setViewportAspect(width / height);
+    this.measureScroll();
     this.stars.setPixelRatio(pixelRatio);
   }
 
@@ -421,12 +461,34 @@ export class SpaceScene {
 
     this.lastPointerX = clientX;
     this.lastPointerY = clientY;
+    this.pointerMoved = true;
+  }
+
+  /** Layout read, kept out of the scroll path: runs on resize and when the document height changes. */
+  private measureScroll(): void {
+    this.maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+    this.handleScroll();
   }
 
   private handleScroll(): void {
-    const maxScroll = Math.max(document.body.scrollHeight - window.innerHeight, 1);
-    const normalizedScroll = Math.min(window.scrollY / maxScroll, 1);
-    this.camera.onScroll(normalizedScroll);
+    this.scrollY = window.scrollY;
+    this.camera.onScroll(Math.min(this.scrollY / this.maxScroll, 1));
+  }
+
+  private updateWarp(delta: number): void {
+    const scrolled = Math.abs(this.scrollY - this.lastTickScrollY);
+    this.lastTickScrollY = this.scrollY;
+    let target = 0;
+    if (!this.reducedMotion) {
+      const speed = scrolled / Math.max(delta, 1 / 240) / this.viewportHeight;
+      target = clamp((speed - WARP_SPEED_FLOOR) / WARP_SPEED_RANGE, 0, 1);
+    }
+    const rate = target > this.warp ? WARP_ATTACK : WARP_RELEASE;
+    this.warp += (target - this.warp) * (1 - Math.exp(-rate * delta));
+    if (this.warp < 0.001) {
+      this.warp = 0;
+    }
+    this.stars.setWarp(this.warp);
   }
 
   private raycastInteractive(clientX: number, clientY: number): Object3D | null {
@@ -461,6 +523,12 @@ export class SpaceScene {
       return;
     }
 
+    if (!this.pointerMoved && ++this.idleHoverFrames < IDLE_HOVER_FRAME_INTERVAL) {
+      return;
+    }
+    this.pointerMoved = false;
+    this.idleHoverFrames = 0;
+
     const mesh = this.raycastInteractive(this.lastPointerX, this.lastPointerY);
     if (mesh !== this.hoveredMesh) {
       this.hoveredMesh = mesh;
@@ -475,7 +543,8 @@ export class SpaceScene {
     if (this.frameId !== null || document.hidden || this.renderSuspended) {
       return;
     }
-    this.clock.start();
+    this.timer.reset();
+    this.lastTickScrollY = this.scrollY;
     this.frameId = requestAnimationFrame(this.tick);
   }
 
@@ -505,15 +574,17 @@ export class SpaceScene {
       return;
     }
 
-    const frameInterval = this.isCompact || this.throttled ? THROTTLE_FRAME_INTERVAL : 0;
+    // Reduced motion leaves little on screen that benefits from a full frame rate.
+    const frameInterval = this.isCompact || this.throttled || this.reducedMotion ? THROTTLE_FRAME_INTERVAL : 0;
     if (frameInterval > 0 && timestamp - this.lastFrameTime < frameInterval) {
       this.frameId = requestAnimationFrame(this.tick);
       return;
     }
     this.lastFrameTime = timestamp;
 
-    const delta = Math.min(this.clock.getDelta(), 0.1);
-    const elapsed = this.clock.getElapsedTime();
+    this.timer.update(timestamp);
+    const delta = Math.min(this.timer.getDelta(), 0.1);
+    const elapsed = this.timer.getElapsed();
 
     if (!this.isCompact && !this.throttled) {
       const frameMs = delta * 1000;
@@ -540,7 +611,9 @@ export class SpaceScene {
     }
 
     this.updateHover();
-    const worldMotionScale = this.motionScale * this.camera.getThrottleMultiplier();
+    this.updateWarp(delta);
+    const worldMotionScale =
+      this.motionScale * this.camera.getThrottleMultiplier() * (1 + this.warp * WARP_TRAVEL_BOOST);
     this.stars.update(elapsed, delta, worldMotionScale);
     this.planets.update(elapsed, delta, worldMotionScale, this.camera.instance.position);
     this.galaxy.update(elapsed, delta, worldMotionScale);
@@ -599,6 +672,7 @@ export class SpaceScene {
     this.destinations.dispose();
     this.lighting.dispose();
     this.spaceship.dispose();
+    this.timer.dispose();
     this.renderer.dispose();
   }
 }

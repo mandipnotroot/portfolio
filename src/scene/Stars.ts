@@ -16,6 +16,8 @@ interface StarLayerConfig {
   driftSpeed: number;
   travelSpeed: number;
   opacity: number;
+  /** Extra sprite length at full warp, as a multiple of the star's size. */
+  maxStretch: number;
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -25,7 +27,9 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uTravel;
   uniform float uWrapRange;
+  uniform float uStretch;
   varying float vTwinkle;
+  varying float vStretch;
 
   void main() {
     float z = mod(position.z - uTravel + uWrapRange * 0.5, uWrapRange) - uWrapRange * 0.5;
@@ -34,8 +38,9 @@ const VERTEX_SHADER = /* glsl */ `
 
     float twinkle = 0.6 + 0.4 * sin(uTime * 0.6 + phase);
     vTwinkle = twinkle;
+    vStretch = 1.0 + uStretch;
 
-    gl_PointSize = size * uPixelRatio * (280.0 / -mvPosition.z) * twinkle;
+    gl_PointSize = size * uPixelRatio * (280.0 / -mvPosition.z) * twinkle * (1.0 + uStretch);
   }
 `;
 
@@ -44,12 +49,20 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColor;
   uniform float uOpacity;
   varying float vTwinkle;
+  // Passed as a varying rather than a shared uniform: the two stages default
+  // to different float precisions, and a uniform must match in both.
+  varying float vStretch;
 
   void main() {
+    // Warp streaks: the sprite grows by (1 + uStretch), and squeezing the
+    // horizontal axis back keeps the star's width, leaving a vertical streak
+    // that tapers at both ends. Brightness is spread over the longer shape.
+    float stretch = vStretch;
     vec2 uv = gl_PointCoord.xy - vec2(0.5);
+    uv.x *= stretch;
     float dist = length(uv);
     float alpha = smoothstep(0.5, 0.0, dist);
-    alpha *= uOpacity * vTwinkle;
+    alpha *= uOpacity * vTwinkle / (0.4 + 0.6 * stretch);
     gl_FragColor = vec4(uColor, alpha);
   }
 `;
@@ -61,12 +74,14 @@ class StarLayer {
   private readonly rotationSpeed: number;
   private readonly driftSpeed: number;
   private readonly travelSpeed: number;
+  private readonly maxStretch: number;
   private travel = 0;
 
   constructor(config: StarLayerConfig, color: Color) {
     this.rotationSpeed = config.rotationSpeed;
     this.driftSpeed = config.driftSpeed;
     this.travelSpeed = config.travelSpeed;
+    this.maxStretch = config.maxStretch;
 
     const wrapRange = config.radius * 2.2;
 
@@ -103,7 +118,8 @@ class StarLayer {
         uColor: { value: color },
         uOpacity: { value: config.opacity },
         uTravel: { value: 0 },
-        uWrapRange: { value: wrapRange }
+        uWrapRange: { value: wrapRange },
+        uStretch: { value: 0 }
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -117,6 +133,10 @@ class StarLayer {
 
   setPixelRatio(ratio: number): void {
     this.material.uniforms.uPixelRatio.value = ratio;
+  }
+
+  setWarp(warp: number): void {
+    this.material.uniforms.uStretch.value = warp * this.maxStretch;
   }
 
   update(elapsed: number, delta: number, motionScale: number): void {
@@ -143,6 +163,9 @@ export class Stars {
     this.group = new Group();
 
     const scale = isCompact ? 0.4 : 1;
+    // Streaks enlarge every sprite, so fill cost rises with them. Compact and
+    // low power devices get shorter streaks.
+    const stretchScale = isCompact ? 0.6 : 1;
 
     const configs: Array<{ config: StarLayerConfig; color: Color }> = [
       {
@@ -153,7 +176,8 @@ export class Stars {
           rotationSpeed: 0.004,
           driftSpeed: 0.02,
           travelSpeed: 1.1,
-          opacity: 0.55
+          opacity: 0.55,
+          maxStretch: 0.6 * stretchScale
         },
         color: new Color(0.6, 0.66, 0.85)
       },
@@ -165,7 +189,8 @@ export class Stars {
           rotationSpeed: 0.008,
           driftSpeed: 0.035,
           travelSpeed: 2.0,
-          opacity: 0.75
+          opacity: 0.75,
+          maxStretch: 1.4 * stretchScale
         },
         color: new Color(0.75, 0.8, 0.95)
       },
@@ -177,7 +202,8 @@ export class Stars {
           rotationSpeed: 0.014,
           driftSpeed: 0.05,
           travelSpeed: 3.2,
-          opacity: 0.95
+          opacity: 0.95,
+          maxStretch: 2.2 * stretchScale
         },
         color: new Color(0.9, 0.93, 1.0)
       }
@@ -192,6 +218,13 @@ export class Stars {
   setPixelRatio(ratio: number): void {
     for (const layer of this.layers) {
       layer.setPixelRatio(ratio);
+    }
+  }
+
+  /** 0 (at rest) to 1 (full streak), driven by scroll speed. */
+  setWarp(warp: number): void {
+    for (const layer of this.layers) {
+      layer.setWarp(warp);
     }
   }
 

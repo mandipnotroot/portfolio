@@ -57,6 +57,18 @@ The name, tagline, about text, skills, project entries, and contact links are pl
 * The large statement between Projects and Contact.
 * The contact rows in the `#contact` section (email, GitHub, LinkedIn).
 
+## Hidden capture the flag
+
+The page hides a three stage puzzle: a base64 comment in the page source, a ROT13 hint printed by `whoami()` in the browser console, and a trigger word that reveals a flag in the footer. It is implemented in `src/ui/Ctf.ts`.
+
+To change the flag, XOR it with the trigger word and base64 encode the result, then paste it into `ENCODED_FLAG`:
+
+```bash
+python3 -c "import base64; f=b'YOUR{flag}'; k=b'orbit'; print(base64.b64encode(bytes(c ^ k[i % len(k)] for i, c in enumerate(f))).decode())"
+```
+
+The "Send the flag" link reuses the email address from the contact section, so updating the contact email is enough.
+
 ## Fonts
 
 Display and body type use Radio Canada Big and small metadata uses JetBrains Mono, both open-source fonts under the SIL Open Font License. They are installed through `@fontsource` packages and bundled by Vite, so they are served from the site itself with no runtime requests to any font service.

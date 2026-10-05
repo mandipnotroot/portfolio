@@ -6,13 +6,19 @@ function parseNudge(value: string | undefined): [number, number] {
 }
 
 /**
- * Elements with `data-scene-nudge="x y"` shift the first person view by a
- * small offset while at least half of them is on screen, so each project slab
- * frames the scene a little differently. The view drifts back to rest when
- * none is active.
+ * Content sections can steer the first person view while at least half of
+ * them is on screen:
+ *
+ * - `data-scene-nudge="x y"` shifts the view by a small offset.
+ * - `data-scene-focus="<destination id>"` slowly turns toward that
+ *   destination planet and drifts closer to it.
+ *
+ * Both return to rest when no such section is active.
  */
 export function initSceneNudge(scene: SpaceScene): () => void {
-  const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-scene-nudge]"));
+  const elements = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-scene-nudge], [data-scene-focus]")
+  );
   if (elements.length === 0 || !("IntersectionObserver" in window)) {
     return () => {};
   }
@@ -27,9 +33,11 @@ export function initSceneNudge(scene: SpaceScene): () => void {
           active = element;
           const [x, y] = parseNudge(element.dataset.sceneNudge);
           scene.setSectionNudge(x, y);
+          scene.setSectionFocus(element.dataset.sceneFocus ?? null);
         } else if (active === element) {
           active = null;
           scene.setSectionNudge(0, 0);
+          scene.setSectionFocus(null);
         }
       }
     },

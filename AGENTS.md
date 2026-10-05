@@ -9,10 +9,10 @@ This project is a cinematic, space themed personal portfolio website for a cyber
 The application has three layers:
 
 1. A Three.js scene layer under `src/scene/` that renders a deep space environment: layered traveling stars, a field of randomly generated planets drifting past, a background galaxy, atmospheric glow, cinematic lighting, and a first person or third person camera with an optional procedural spaceship.
-2. A thin UI layer under `src/ui/` that wires the CV download link and the view toggle to the scene, drives scroll reveals (masked line reveals, number counters) and parallax, and passes the active project slab to the scene as a small, cosmetic nudge. Feedback stays subtle and purely cosmetic (pointer glow, hover and click feedback on planets).
-3. A static content layer, written directly in `index.html` and styled in `src/styles.css`, using an editorial layout: a thin fixed top bar (name mark, section links, CV link), a hero with the name in massive bold display type sitting behind the scene's focal object, an About statement with small mono facts, a spec-sheet Skills table, one full viewport slab per project, an atmospheric statement section, and a mono Contact table above a giant cropped name wordmark. This layer works fully without JavaScript and without WebGL; the 3D scene and all motion are progressive enhancement behind it.
+2. A thin UI layer under `src/ui/` that wires the CV download link and the view toggle to the scene, drives scroll reveals (masked line reveals, number counters) and parallax, passes the active content section to the scene (each project slab turns the view toward its own destination planet), and runs the hidden capture the flag (see below). Feedback stays subtle and purely cosmetic (pointer glow, hover and click feedback on planets).
+3. A static content layer, written directly in `index.html` and styled in `src/styles.css`, using an editorial layout: a thin fixed top bar (name mark, section links, CV link), a hero with the name in massive bold display type and the scene's focal planet resting in the open space beside it (never covering the lettering), an About statement with small mono facts, a spec-sheet Skills table, one full viewport slab per project, an atmospheric statement section, and a mono Contact table above a giant cropped name wordmark. This layer works fully without JavaScript and without WebGL; the 3D scene and all motion are progressive enhancement behind it.
 
-`src/main.ts` wires the scene and UI together, performs WebGL feature detection, and mounts the scene onto the canvas defined in `index.html`. The canvas is fixed behind the document; the content layer scrolls normally above it.
+`src/main.ts` wires the scene and UI together, performs WebGL feature detection, and mounts the scene onto the canvas defined in `index.html`. The scene and its UI modules are loaded with a dynamic `import()` only after WebGL is confirmed, so the content layer never waits on Three.js and devices without WebGL never download it. The canvas is fixed behind the document; the content layer scrolls normally above it.
 
 ## Technology
 
@@ -62,6 +62,8 @@ npm run preview
 * Randomized attributes (planet color palette, size, position, rotation speed, ring presence) must be generated once at scene construction using `Math.random()`, not re-rolled every frame.
 * Planets share a small set of unit geometries (core, atmosphere, ring) scaled per instance. Do not create a unique geometry per planet.
 * The spaceship (third person view only) must stay invisible and fully skip rendering while the first person view is active, and must fade in and out rather than pop in and out of visibility when the view changes.
+* Scroll warp: scroll speed stretches the star sprites into faint vertical streaks inside the star shader (no extra geometry) and briefly speeds up travel. It is disabled entirely under `prefers-reduced-motion`, and streak length is capped lower on compact and low power devices because longer sprites cost fill rate.
+* Section focus: content sections can declare `data-scene-focus="<destination id>"` (the camera slowly turns toward that destination planet, framing it right of center, and drifts a little closer) or `data-scene-nudge="x y"` (a small offset). Both are slow, lerped, and scaled down by reduced motion.
 * Camera transitions between first person and third person view must blend smoothly over time rather than snapping, and must respect `prefers-reduced-motion` by snapping instantly instead of animating.
 * Prefer procedural geometry, materials, and shaders over imported textures or stock imagery.
 * Keep the overall palette restrained: individual planets may vary in hue, but avoid neon, oversaturated, or cartoonish colors.
@@ -76,6 +78,10 @@ npm run preview
 * Avoid expensive per-frame work such as re-creating geometries, re-compiling shaders, or reading layout properties in the render loop.
 * Any pointer or touch driven interaction that could fire at a high event rate (hover raycasting, drag based camera orbit) must be capped to run at most once per rendered frame, not once per raw input event.
 * Pause the render loop entirely when the page is hidden (`visibilitychange`), and resume it when visible again.
+* Treat low power devices (Save-Data, very low `deviceMemory`, or very few cores) like compact screens: fewer particles, lower segment counts, shorter streaks, and a 30 fps cap. Reduced motion also caps the frame rate at 30 fps.
+* Never read layout in a scroll handler or the render loop. Measure document height on resize or with a `ResizeObserver`, and only read `scrollY` on scroll.
+* Do not use `backdrop-filter` on fixed elements over the live canvas; the blur is recomputed every frame. Use a solid tint instead.
+* Large parallax layers drop their transform when off screen so their compositing layers can be released.
 
 ## Accessibility Guidelines
 
@@ -85,6 +91,16 @@ npm run preview
 * Respect `prefers-reduced-motion`. When it is set, camera movement, star motion, celestial rotation, view mode transitions, and scroll behavior must be greatly reduced or removed. The CV download action and all content sections must remain fully functional regardless of motion settings.
 * If WebGL is unavailable, the page must still render the full content layer (About, Skills, Projects, Contact, CV) with a static, visually consistent dark background. Never show a blank page, and never let the 3D scene be a requirement for reading the content.
 * Text in content panels must keep sufficient contrast against the space background behind it; use a solid tint or the glass panel treatment behind body text rather than placing it directly over unobscured starfield.
+
+## Hidden Capture the Flag
+
+A small, fully static capture the flag lives in `src/ui/Ctf.ts`, for curious visitors:
+
+1. Page source: a base64 comment at the top of `<body>` in `index.html`.
+2. Console: `whoami()` prints the next hint, ROT13 encoded.
+3. Page: typing the trigger word decrypts the footer wordmark and reveals the flag in a panel above it, with a mailto link built from the contact email.
+
+Rules: it must stay invisible to casual visitors and never interfere with the content, navigation, or keyboard access (the trigger listener ignores modifier keys and form fields). The flag is XOR obfuscated with the trigger word so a plain text search does not reveal it, but it is a puzzle, not a secret: never put real credentials, tokens, or private data in it. Keep the hints in sentence case and free of em dashes like the rest of the copy.
 
 ## UI Constraints
 

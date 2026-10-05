@@ -30,7 +30,8 @@ export function initHeroFocal(scene: SpaceScene, hero: HTMLElement, layer: HTMLE
       return;
     }
     const localY = y + scrollY;
-    if (Math.abs(x - lastX) < 0.25 && Math.abs(localY - lastY) < 0.25 && Math.abs(radius - lastRadius) < 0.25) {
+    // Sub pixel changes are invisible but would still repaint the whole title layer.
+    if (Math.abs(x - lastX) < 0.5 && Math.abs(localY - lastY) < 0.5 && Math.abs(radius - lastRadius) < 0.5) {
       return;
     }
     lastX = x;

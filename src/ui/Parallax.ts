@@ -47,6 +47,12 @@ export function initParallax(reducedMotion: boolean): () => void {
     const scrollY = window.scrollY;
     for (const layer of layers) {
       if (scrollY + viewportHeight < layer.top || scrollY > layer.bottom) {
+        // Off screen: drop the transform so the browser can release the
+        // layer's compositing memory until it is needed again.
+        if (!Number.isNaN(layer.last)) {
+          layer.last = Number.NaN;
+          layer.element.style.transform = "";
+        }
         continue;
       }
       const center = (layer.top + layer.bottom) / 2;

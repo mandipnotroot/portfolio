@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Vector2 } from "three";
+import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from "three";
 
 export type ViewMode = "fpp" | "tpp" | "cockpit";
 
@@ -9,6 +9,15 @@ const LANDING_LERP_FACTOR = 1.1;
 // Deliberately slower than the pointer offset so a section change reads as a
 // heavy drift of the whole view rather than a twitch.
 const NUDGE_LERP_FACTOR = 0.9;
+// Section focus: the first person view turns toward a planet and drifts a
+// little closer, slowly. The planet is framed right of center so it sits
+// beside the slab text rather than behind it.
+const FOCUS_LERP_FACTOR = 0.7;
+const FOCUS_DRIFT = 0.25;
+const FOCUS_SCREEN_X = 0.42;
+const FOCUS_Y_FOLLOW = 0.75;
+const FOV = 50;
+const TAN_HALF_FOV = Math.tan(MathUtils.degToRad(FOV) / 2);
 const ORBIT_SENSITIVITY = 0.0035;
 const MAX_AZIMUTH = Math.PI * 0.42;
 const MAX_POLAR = 0.55;
@@ -80,10 +89,14 @@ export class Camera {
   private scrollOffset = 0;
   private targetScrollOffset = 0;
   private readonly nudge = new Vector2(0, 0);
+  private readonly focusPoint = new Vector3();
+  private readonly focusPointTarget = new Vector3();
+  private focusBlend = 0;
+  private focusBlendTarget = 0;
   private readonly targetNudge = new Vector2(0, 0);
 
   constructor(aspect: number) {
-    this.instance = new PerspectiveCamera(50, aspect, 0.1, 200);
+    this.instance = new PerspectiveCamera(FOV, aspect, 0.1, 200);
     this.instance.position.set(FPP_BASE.x, FPP_BASE.y, FPP_BASE.z);
   }
 
@@ -169,6 +182,20 @@ export class Camera {
     }
   }
 
+  /** World point to turn toward while a content section is in view, or null to return to rest. */
+  setFocusTarget(target: { x: number; y: number; z: number } | null): void {
+    if (!target) {
+      this.focusBlendTarget = 0;
+      return;
+    }
+    this.focusPointTarget.set(target.x, target.y, target.z);
+    // Starting from rest, there is no previous point to glide from.
+    if (this.focusBlend < 0.001) {
+      this.focusPoint.copy(this.focusPointTarget);
+    }
+    this.focusBlendTarget = 1;
+  }
+
   onOrbitDrag(deltaX: number, deltaY: number): void {
     this.orbitAzimuthTarget = clamp(this.orbitAzimuthTarget - deltaX * ORBIT_SENSITIVITY, -MAX_AZIMUTH, MAX_AZIMUTH);
     this.orbitPolarTarget = clamp(this.orbitPolarTarget + deltaY * ORBIT_SENSITIVITY, -MAX_POLAR, MAX_POLAR);
@@ -191,6 +218,11 @@ export class Camera {
     this.currentOffset.lerp(this.targetOffset, offsetLerp);
     this.scrollOffset += (this.targetScrollOffset - this.scrollOffset) * offsetLerp;
     this.nudge.lerp(this.targetNudge, 1 - Math.exp(-NUDGE_LERP_FACTOR * delta));
+    const focusLerp = 1 - Math.exp(-FOCUS_LERP_FACTOR * delta);
+    this.focusBlend += (this.focusBlendTarget - this.focusBlend) * focusLerp;
+    this.focusPoint.lerp(this.focusPointTarget, focusLerp);
+    // Scaled by motionScale so reduced motion all but removes the turn.
+    const focus = this.focusBlend * motionScale;
 
     const blendLerp = 1 - Math.exp(-BLEND_LERP_FACTOR * delta);
     this.modeBlend += (this.modeBlendTarget - this.modeBlend) * blendLerp;
@@ -232,9 +264,19 @@ export class Camera {
     const landingLerp = this.reducedMotion ? 1 : 1 - Math.exp(-LANDING_LERP_FACTOR * delta);
     this.landingProgress += (this.landingProgressTarget - this.landingProgress) * landingLerp;
 
-    const fppX = FPP_BASE.x + this.currentOffset.x + this.nudge.x * motionScale;
-    const fppY = FPP_BASE.y + this.currentOffset.y + this.nudge.y * motionScale - this.scrollOffset * 0.6 * motionScale;
-    const fppZ = FPP_BASE.z + this.scrollOffset * 0.8 * motionScale;
+    const restX = FPP_BASE.x + this.currentOffset.x + this.nudge.x * motionScale;
+    const restY = FPP_BASE.y + this.currentOffset.y + this.nudge.y * motionScale - this.scrollOffset * 0.6 * motionScale;
+    const restZ = FPP_BASE.z + this.scrollOffset * 0.8 * motionScale;
+    const focusPoint = this.focusPoint;
+    const fppX = restX + (focusPoint.x - restX) * FOCUS_DRIFT * focus;
+    const fppY = restY + (focusPoint.y - restY) * FOCUS_DRIFT * focus;
+    const fppZ = restZ + (focusPoint.z - restZ) * FOCUS_DRIFT * focus;
+
+    const focusDepth = Math.max(fppZ - focusPoint.z, 1);
+    const focusSideOffset = FOCUS_SCREEN_X * focusDepth * TAN_HALF_FOV * this.instance.aspect;
+    const fppLookX = (focusPoint.x - focusSideOffset) * focus;
+    const fppLookY = focusPoint.y * FOCUS_Y_FOLLOW * focus;
+    const fppLookZ = focusPoint.z * focus;
 
     const tppX = TPP_PIVOT.x + TPP_RADIUS * Math.sin(this.orbitAzimuth) * Math.cos(this.orbitPolar);
     const tppY = TPP_PIVOT.y + TPP_RADIUS * Math.sin(this.orbitPolar);
@@ -275,9 +317,9 @@ export class Camera {
     const shipLookAtY = TPP_PIVOT.y + (cockpitLookY - TPP_PIVOT.y) * interior;
     const shipLookAtZ = TPP_PIVOT.z + (cockpitLookZ - TPP_PIVOT.z) * interior;
 
-    const flightLookAtX = shipLookAtX * modeBlend;
-    const flightLookAtY = shipLookAtY * modeBlend;
-    const flightLookAtZ = shipLookAtZ * modeBlend;
+    const flightLookAtX = fppLookX + (shipLookAtX - fppLookX) * modeBlend;
+    const flightLookAtY = fppLookY + (shipLookAtY - fppLookY) * modeBlend;
+    const flightLookAtZ = fppLookZ + (shipLookAtZ - fppLookZ) * modeBlend;
 
     this.instance.lookAt(
       flightLookAtX + (this.landingTarget.x - flightLookAtX) * landing,

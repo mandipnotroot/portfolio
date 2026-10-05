@@ -1,14 +1,10 @@
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./styles.css";
-import { SpaceScene } from "./scene/Scene";
-import { initCockpitControls } from "./ui/CockpitControls";
+import { initCtf } from "./ui/Ctf";
 import { initCVButton } from "./ui/CVButton";
-import { initHeroFocal } from "./ui/HeroFocal";
 import { initParallax } from "./ui/Parallax";
-import { initSceneNudge } from "./ui/SceneNudge";
 import { initScrollReveal } from "./ui/ScrollReveal";
-import { initViewToggle } from "./ui/ViewToggle";
 
 function isWebGLAvailable(): boolean {
   try {
@@ -31,24 +27,18 @@ function scrollToSection(id: string, reducedMotion: boolean): void {
   section.focus({ preventScroll: true });
 }
 
-function bootstrap(): void {
-  const canvas = document.getElementById("scene") as HTMLCanvasElement | null;
-  const cvLink = document.querySelector<HTMLAnchorElement>(".cv-link");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (cvLink) {
-    initCVButton(cvLink, reducedMotion);
-  }
-  initScrollReveal(reducedMotion);
-  const disposeParallax = initParallax(reducedMotion);
-
-  if (!canvas || !isWebGLAvailable()) {
-    document.body.classList.add("no-webgl");
-    if (canvas) {
-      canvas.style.display = "none";
-    }
-    return;
-  }
+async function mountScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Promise<() => void> {
+  // Three.js and the scene are the bulk of the JavaScript. Loading them as a
+  // separate chunk lets the content, fonts, and reveals start first, and
+  // devices without WebGL never download them at all.
+  const [{ SpaceScene }, { initCockpitControls }, { initHeroFocal }, { initSceneNudge }, { initViewToggle }] =
+    await Promise.all([
+      import("./scene/Scene"),
+      import("./ui/CockpitControls"),
+      import("./ui/HeroFocal"),
+      import("./ui/SceneNudge"),
+      import("./ui/ViewToggle")
+    ]);
 
   const scene = new SpaceScene(canvas);
   scene.start();
@@ -71,13 +61,49 @@ function bootstrap(): void {
   const heroTitle = document.querySelector<HTMLElement>(".hero-title");
   const disposeHeroFocal = hero && heroTitle ? initHeroFocal(scene, hero, heroTitle) : () => {};
 
+  return () => {
+    disposeNudge();
+    disposeHeroFocal();
+    scene.dispose();
+  };
+}
+
+function useStaticBackground(canvas: HTMLCanvasElement | null): void {
+  document.body.classList.add("no-webgl");
+  if (canvas) {
+    canvas.style.display = "none";
+  }
+}
+
+function bootstrap(): void {
+  const canvas = document.getElementById("scene") as HTMLCanvasElement | null;
+  const cvLink = document.querySelector<HTMLAnchorElement>(".cv-link");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (cvLink) {
+    initCVButton(cvLink, reducedMotion);
+  }
+  initScrollReveal(reducedMotion);
+  const disposeParallax = initParallax(reducedMotion);
+  const disposeCtf = initCtf(reducedMotion);
+
+  let disposeScene: () => void = () => {};
+  if (canvas && isWebGLAvailable()) {
+    mountScene(canvas, reducedMotion)
+      .then((dispose) => {
+        disposeScene = dispose;
+      })
+      .catch(() => useStaticBackground(canvas));
+  } else {
+    useStaticBackground(canvas);
+  }
+
   window.addEventListener(
     "pagehide",
     () => {
       disposeParallax();
-      disposeNudge();
-      disposeHeroFocal();
-      scene.dispose();
+      disposeCtf();
+      disposeScene();
     },
     { once: true }
   );
