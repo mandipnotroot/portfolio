@@ -9,6 +9,7 @@ import {
   SphereGeometry,
   Vector3
 } from "three";
+import type { PlanetSurface } from "./PlanetSurface";
 
 export interface DestinationDef {
   id: string;
@@ -88,57 +89,30 @@ function getShipOffset(radius: number): { x: number; y: number; z: number } {
 const CORE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorldPosition;
+  varying vec3 vSurfacePosition;
 
   void main() {
     vNormal = normalize(normalMatrix * normal);
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
     vWorldPosition = worldPosition.xyz;
+    vSurfacePosition = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-function createCoreFragmentShader(octaves: number): string {
-  return /* glsl */ `
+const CORE_FRAGMENT_SHADER = /* glsl */ `
     precision highp float;
 
     uniform vec3 uLightDirection;
     uniform vec3 uBaseColorA;
     uniform vec3 uBaseColorB;
     uniform vec3 uCameraPosition;
-    uniform float uTime;
+    uniform highp sampler3D uSurface;
+    uniform float uSeed;
 
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
-
-    float hash(vec3 p) {
-      p = fract(p * 0.3183099 + 0.1);
-      p *= 17.0;
-      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-    }
-
-    float noise(vec3 p) {
-      vec3 i = floor(p);
-      vec3 f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(mix(hash(i + vec3(0, 0, 0)), hash(i + vec3(1, 0, 0)), f.x),
-            mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-        mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
-            mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-        f.z
-      );
-    }
-
-    float fbm(vec3 p) {
-      float value = 0.0;
-      float amplitude = 0.55;
-      for (int i = 0; i < ${octaves}; i++) {
-        value += amplitude * noise(p);
-        p *= 2.05;
-        amplitude *= 0.5;
-      }
-      return value;
-    }
+    varying vec3 vSurfacePosition;
 
     void main() {
       vec3 normal = normalize(vNormal);
@@ -147,7 +121,7 @@ function createCoreFragmentShader(octaves: number): string {
       float diffuse = max(dot(normal, normalize(uLightDirection)), 0.0);
       float terminator = smoothstep(0.0, 0.55, diffuse);
 
-      float grain = fbm(vWorldPosition * 0.85 + vec3(0.0, uTime * 0.008, 0.0));
+      float grain = texture(uSurface, vSurfacePosition * 0.45 + vec3(uSeed)).r;
       vec3 surface = mix(uBaseColorA, uBaseColorB, grain);
 
       float fresnel = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.5);
@@ -158,7 +132,6 @@ function createCoreFragmentShader(octaves: number): string {
       gl_FragColor = vec4(lit, 1.0);
     }
   `;
-}
 
 const ATMOSPHERE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
@@ -215,6 +188,7 @@ interface DestinationInstance {
   coreMaterial: ShaderMaterial;
   atmosphereMaterial: ShaderMaterial;
   beaconMaterial: ShaderMaterial;
+  beaconMesh: Mesh;
   position: Vector3;
   shipTarget: Vector3;
   radius: number;
@@ -232,17 +206,14 @@ export class Destinations {
   private readonly atmosphereGeometry: SphereGeometry;
   private readonly beaconGeometry: CircleGeometry;
 
-  constructor(isCompact: boolean, defs: DestinationDef[]) {
+  constructor(isCompact: boolean, defs: DestinationDef[], surface: PlanetSurface) {
     this.group = new Group();
 
-    const segments = isCompact ? 36 : 56;
-    const octaves = isCompact ? 2 : 4;
+    const segments = isCompact ? 24 : 40;
 
     this.coreGeometry = new SphereGeometry(1, segments, segments);
     this.atmosphereGeometry = new SphereGeometry(1.07, segments, segments);
     this.beaconGeometry = new CircleGeometry(0.4, isCompact ? 24 : 32);
-
-    const coreFragmentShader = createCoreFragmentShader(octaves);
 
     for (const def of defs) {
       const coreMaterial = new ShaderMaterial({
@@ -251,10 +222,11 @@ export class Destinations {
           uBaseColorA: { value: def.colorA },
           uBaseColorB: { value: def.colorB },
           uCameraPosition: { value: new Vector3() },
-          uTime: { value: 0 }
+          uSurface: { value: surface.texture },
+          uSeed: { value: Math.random() }
         },
         vertexShader: CORE_VERTEX_SHADER,
-        fragmentShader: coreFragmentShader
+        fragmentShader: CORE_FRAGMENT_SHADER
       });
       const core = new Mesh(this.coreGeometry, coreMaterial);
 
@@ -282,6 +254,7 @@ export class Destinations {
         blending: AdditiveBlending
       });
       const beacon = new Mesh(this.beaconGeometry, beaconMaterial);
+      beacon.visible = false;
       beacon.position.set(0, 1.03, 0.6);
       beacon.rotation.x = -Math.PI / 2;
 
@@ -301,6 +274,7 @@ export class Destinations {
         coreMaterial,
         atmosphereMaterial,
         beaconMaterial,
+        beaconMesh: beacon,
         position: new Vector3(def.position.x, def.position.y, def.position.z),
         shipTarget: new Vector3(
           def.position.x + shipOffset.x,
@@ -328,13 +302,13 @@ export class Destinations {
     const hoverLerp = 1 - Math.exp(-6 * delta);
 
     for (const instance of this.instances) {
-      instance.coreMaterial.uniforms.uTime.value = elapsed;
       instance.coreMaterial.uniforms.uCameraPosition.value.copy(cameraPosition);
       instance.beaconMaterial.uniforms.uTime.value = elapsed;
 
       const arrivalTarget = instance.id === activeId ? arrivalProgress : 0;
       instance.arrival += (arrivalTarget - instance.arrival) * arrivalLerp;
       instance.beaconMaterial.uniforms.uArrival.value = instance.arrival;
+      instance.beaconMesh.visible = instance.arrival > 0.001;
 
       instance.hoverCurrent += (instance.hoverTarget - instance.hoverCurrent) * hoverLerp;
       instance.pulse *= Math.exp(-3.2 * delta);

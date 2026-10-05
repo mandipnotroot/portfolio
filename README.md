@@ -69,6 +69,16 @@ python3 -c "import base64; f=b'YOUR{flag}'; k=b'orbit'; print(base64.b64encode(b
 
 The "Send the flag" link reuses the email address from the contact section, so updating the contact email is enough.
 
+## Rendering budget
+
+The space background uses a maximum of 1.5 million pixels on desktop and 600,000 on compact or low power devices, with adaptive downscaling under sustained load. HTML text remains at native resolution. Rendering is capped at 60 fps during interaction and 30 fps when idle or on compact devices. Hidden tabs stop rendering; reduced motion freezes ambient movement and stops the loop once interaction settles.
+
+Planets share a generated, mipmapped noise volume (256 KiB of base texture data on desktop, 32 KiB on compact devices). Surface noise is computed once at startup, then sampled during rendering. Star sizes are bounded near the camera and during warp. Planet hit testing uses sphere intersections, and invisible beacons and the hidden spaceship skip drawing. No texture downloads or extra dependencies are needed.
+
+## Icons
+
+Icons come from [Lucide](https://lucide.dev) (ISC License). They are inlined as an SVG sprite at the top of `<body>` in `index.html`, so they need no JavaScript and no network request. To add one, copy the shapes from the matching file in the `lucide-static` package into a new `<symbol id="i-name">`, then reference it with `<use href="#i-name" />`. The license notice is in `licenses/lucide-icons.txt`.
+
 ## Fonts
 
 Display and body type use Radio Canada Big and small metadata uses JetBrains Mono, both open-source fonts under the SIL Open Font License. They are installed through `@fontsource` packages and bundled by Vite, so they are served from the site itself with no runtime requests to any font service.

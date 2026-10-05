@@ -12,13 +12,19 @@ function runCounter(element: HTMLElement): void {
   const digits = Math.max(2, String(target).length);
   const format = (value: number): string => String(value).padStart(digits, "0");
   let start = -1;
+  let lastValue = -1;
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const step = (now: number): void => {
     if (start < 0) {
       start = now;
     }
-    const progress = Math.min((now - start) / COUNTER_DURATION_MS, 1);
-    element.textContent = format(Math.round(easeOutExpo(progress) * target));
+    const progress = motionQuery.matches ? 1 : Math.min((now - start) / COUNTER_DURATION_MS, 1);
+    const value = Math.round(easeOutExpo(progress) * target);
+    if (value !== lastValue) {
+      element.textContent = format(value);
+      lastValue = value;
+    }
     if (progress < 1) {
       requestAnimationFrame(step);
     }

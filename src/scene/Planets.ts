@@ -10,6 +10,7 @@ import {
   SphereGeometry,
   Vector3
 } from "three";
+import type { PlanetSurface } from "./PlanetSurface";
 
 interface Palette {
   colorA: [number, number, number];
@@ -46,17 +47,18 @@ const FOCAL_Y_NARROW = -2.85;
 const CORE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorldPosition;
+  varying vec3 vSurfacePosition;
 
   void main() {
     vNormal = normalize(normalMatrix * normal);
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
     vWorldPosition = worldPosition.xyz;
+    vSurfacePosition = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-function createCoreFragmentShader(octaves: number): string {
-  return /* glsl */ `
+const CORE_FRAGMENT_SHADER = /* glsl */ `
     precision highp float;
 
     uniform vec3 uLightDirection;
@@ -64,41 +66,12 @@ function createCoreFragmentShader(octaves: number): string {
     uniform vec3 uBaseColorB;
     uniform vec3 uCameraPosition;
     uniform float uSeed;
-    uniform float uTime;
+    uniform highp sampler3D uSurface;
     uniform float uHighlight;
 
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
-
-    float hash(vec3 p) {
-      p = fract(p * 0.3183099 + 0.1);
-      p *= 17.0;
-      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-    }
-
-    float noise(vec3 p) {
-      vec3 i = floor(p);
-      vec3 f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(mix(hash(i + vec3(0, 0, 0)), hash(i + vec3(1, 0, 0)), f.x),
-            mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-        mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
-            mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-        f.z
-      );
-    }
-
-    float fbm(vec3 p) {
-      float value = 0.0;
-      float amplitude = 0.55;
-      for (int i = 0; i < ${octaves}; i++) {
-        value += amplitude * noise(p);
-        p *= 2.05;
-        amplitude *= 0.5;
-      }
-      return value;
-    }
+    varying vec3 vSurfacePosition;
 
     void main() {
       vec3 normal = normalize(vNormal);
@@ -107,7 +80,7 @@ function createCoreFragmentShader(octaves: number): string {
       float diffuse = max(dot(normal, normalize(uLightDirection)), 0.0);
       float terminator = smoothstep(0.0, 0.55, diffuse);
 
-      float grain = fbm(vWorldPosition * 1.6 + vec3(uSeed, uTime * 0.01, uSeed * 0.5));
+      float grain = texture(uSurface, vSurfacePosition * 0.8 + vec3(uSeed)).r;
       vec3 surface = mix(uBaseColorA, uBaseColorB, grain);
 
       float fresnel = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.5);
@@ -119,7 +92,6 @@ function createCoreFragmentShader(octaves: number): string {
       gl_FragColor = vec4(lit, 1.0);
     }
   `;
-}
 
 const ATMOSPHERE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
@@ -201,11 +173,10 @@ export class Planets {
   private readonly ringGeometry: RingGeometry;
   private readonly focal: PlanetHandle;
 
-  constructor(isCompact: boolean) {
+  constructor(isCompact: boolean, private readonly surface: PlanetSurface) {
     this.group = new Group();
 
-    const segments = isCompact ? 32 : 48;
-    const octaves = isCompact ? 2 : 4;
+    const segments = isCompact ? 24 : 40;
     const count = isCompact ? 4 : 7;
     const wrapRange = 130;
 
@@ -215,10 +186,10 @@ export class Planets {
 
     for (let i = 0; i < count; i++) {
       const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
-      this.createPlanet(palette, randomRange(0.9, 2.5), Math.random() < 0.35, octaves, wrapRange, false);
+      this.createPlanet(palette, randomRange(0.9, 2.5), Math.random() < 0.35, wrapRange, false);
     }
 
-    this.focal = this.createPlanet(FOCAL_PALETTE, FOCAL_RADIUS_WIDE, false, octaves, wrapRange, true);
+    this.focal = this.createPlanet(FOCAL_PALETTE, FOCAL_RADIUS_WIDE, false, wrapRange, true);
     this.focal.offsetX = FOCAL_POSITION.x;
     this.focal.offsetY = FOCAL_POSITION.y;
     this.focal.baseZ = FOCAL_POSITION.z;
@@ -229,7 +200,6 @@ export class Planets {
     palette: Palette,
     radius: number,
     hasRing: boolean,
-    octaves: number,
     wrapRange: number,
     fixed: boolean
   ): PlanetHandle {
@@ -240,11 +210,11 @@ export class Planets {
         uBaseColorB: { value: palette.colorB },
         uCameraPosition: { value: new Vector3() },
         uSeed: { value: randomRange(0, 100) },
-        uTime: { value: 0 },
+        uSurface: { value: this.surface.texture },
         uHighlight: { value: 0 }
       },
       vertexShader: CORE_VERTEX_SHADER,
-      fragmentShader: createCoreFragmentShader(octaves)
+      fragmentShader: CORE_FRAGMENT_SHADER
     });
     const core = new Mesh(this.coreGeometry, coreMaterial);
 
@@ -322,20 +292,10 @@ export class Planets {
     this.focal.radius = narrow ? FOCAL_RADIUS_NARROW : FOCAL_RADIUS_WIDE;
   }
 
-  /** World position and current scaled radius of the focal planet. The vector is live; do not mutate it. */
-  getFocalPosition(): Vector3 {
-    return this.focal.group.position;
-  }
-
-  getFocalRadius(): number {
-    return this.focal.group.scale.x;
-  }
-
-  update(elapsed: number, delta: number, motionScale: number, cameraPosition: Vector3): void {
+  update(delta: number, motionScale: number, cameraPosition: Vector3): void {
     const hoverLerp = 1 - Math.exp(-6 * delta);
 
     for (const planet of this.planets) {
-      planet.coreMaterial.uniforms.uTime.value = elapsed;
       planet.coreMaterial.uniforms.uCameraPosition.value.copy(cameraPosition);
 
       if (planet.fixed) {

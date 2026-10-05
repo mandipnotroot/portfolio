@@ -85,6 +85,43 @@ a {
   border: 0;
 }
 
+/* Icons: Lucide, inlined once as an SVG sprite in index.html and referenced
+   with <use>. They inherit the text color and scale with the font size. */
+
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--dur-slow) var(--ease-out-expo);
+}
+
+/* Shared layout for a label with an icon beside it. */
+.topbar .topbar-cv,
+.scroll-cue,
+.view-toggle,
+.fact dt,
+.slab-link,
+.contact-key,
+.footer-top,
+.ctf-label,
+.ctf-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
 .skip-link {
   position: fixed;
   left: -999px;
@@ -193,21 +230,6 @@ a {
   transition: opacity var(--dur-slow) var(--ease-out-expo), visibility 0s linear 0s;
 }
 
-/* The focal planet sits in front of the name: punch a hole in the type where
-   the planet is drawn. Coordinates come from src/ui/HeroFocal.ts. */
-.hero-title.has-focal {
-  -webkit-mask-image: radial-gradient(
-    circle at var(--focal-x, -999px) var(--focal-y, -999px),
-    transparent var(--focal-r, 0px),
-    #000 calc(var(--focal-r, 0px) + 1.5px)
-  );
-  mask-image: radial-gradient(
-    circle at var(--focal-x, -999px) var(--focal-y, -999px),
-    transparent var(--focal-r, 0px),
-    #000 calc(var(--focal-r, 0px) + 1.5px)
-  );
-}
-
 .hero-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -275,13 +297,14 @@ body.alt-view-active .scroll-cue {
   box-shadow: 0 0 3em rgb(var(--fg-rgb) / 0.12);
 }
 
-.cv-arrow {
-  display: inline-block;
-  transition: transform var(--dur-slow) var(--ease-out-expo);
+.cv-icon {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 2;
 }
 
-.cv-link:hover .cv-arrow {
-  transform: translateY(0.2em);
+.cv-link:hover .cv-icon {
+  transform: translateY(0.15em);
 }
 
 .cv-link:focus-visible {
@@ -300,6 +323,10 @@ body.alt-view-active .scroll-cue {
 
 .scroll-cue:hover {
   color: var(--fg);
+}
+
+.scroll-cue:hover .scroll-icon {
+  transform: translateY(0.2em);
 }
 
 .hud {
@@ -379,6 +406,9 @@ body.cockpit-active .cockpit-frame {
 
 .cockpit-dashboard-light {
   fill: #a9bcd6;
+}
+
+body.cockpit-active .cockpit-dashboard-light {
   animation: cockpit-light-pulse 2.6s ease-in-out infinite;
 }
 
@@ -422,8 +452,6 @@ body.cockpit-active .cockpit-frame {
   color: var(--fg-dim);
   background: rgb(var(--ink-rgb) / 0.5);
   border: 1px solid var(--hairline-strong);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
 }
@@ -751,7 +779,6 @@ body.cockpit-active .cockpit-frame {
 }
 
 .slab-link {
-  display: inline-block;
   margin-top: 2rem;
   padding: 0.4em 0;
   font-family: var(--font-body);
@@ -765,6 +792,11 @@ body.cockpit-active .cockpit-frame {
 
 .slab-link:hover {
   background-size: 100% 1px;
+}
+
+.slab-link:hover .icon,
+.contact-table a:hover .contact-go .icon {
+  transform: translate(0.12em, -0.12em);
 }
 
 /* Statement */
@@ -865,8 +897,7 @@ body.cockpit-active .cockpit-frame {
 }
 
 .contact-key,
-.contact-val,
-.contact-go {
+.contact-val {
   transition: transform var(--dur-slow) var(--ease-out-expo);
 }
 
@@ -879,8 +910,9 @@ body.cockpit-active .cockpit-frame {
   transform: translateX(0.75rem);
 }
 
-.contact-table a:hover .contact-go {
-  transform: translate(0.15rem, -0.15rem);
+.contact-go {
+  display: inline-flex;
+  font-size: 1.15rem;
 }
 
 /* Footer wordmark */
@@ -911,6 +943,10 @@ body.cockpit-active .cockpit-frame {
 
 .footer-top:hover {
   color: var(--fg);
+}
+
+.footer-top:hover .icon {
+  transform: translateY(-0.15em);
 }
 
 /* Hidden capture the flag (src/ui/Ctf.ts) */
@@ -959,17 +995,24 @@ body.cockpit-active .cockpit-frame {
 }
 
 .ctf-send {
-  display: inline-block;
   margin-top: 1.2rem;
   font-weight: 600;
+  text-decoration: none;
+}
+
+.ctf-send span {
   text-decoration: underline;
   text-underline-offset: 0.25em;
   text-decoration-color: var(--hairline-strong);
   transition: text-decoration-color var(--dur-slow) var(--ease-out-expo);
 }
 
-.ctf-send:hover {
+.ctf-send:hover span {
   text-decoration-color: currentColor;
+}
+
+.ctf-send:hover .icon {
+  transform: translate(0.12em, -0.12em);
 }
 
 /* Cropped by the bottom of the page: the box is shorter than the glyphs. */
@@ -1115,6 +1158,12 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 
   .cockpit-dashboard-light {
     opacity: 0.75;
+  }
+
+  body.js-reveal .reveal,
+  body.js-reveal .reveal-lines .line-inner {
+    opacity: 1;
+    transform: none;
   }
 }
 

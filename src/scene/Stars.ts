@@ -18,6 +18,7 @@ interface StarLayerConfig {
   opacity: number;
   /** Extra sprite length at full warp, as a multiple of the star's size. */
   maxStretch: number;
+  maxPointSize: number;
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -28,6 +29,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uTravel;
   uniform float uWrapRange;
   uniform float uStretch;
+  uniform float uMaxPointSize;
   varying float vTwinkle;
   varying float vStretch;
 
@@ -37,10 +39,12 @@ const VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
 
     float twinkle = 0.6 + 0.4 * sin(uTime * 0.6 + phase);
-    vTwinkle = twinkle;
+    float depth = -mvPosition.z;
+    vTwinkle = twinkle * smoothstep(1.0, 4.0, depth);
     vStretch = 1.0 + uStretch;
 
-    gl_PointSize = size * uPixelRatio * (280.0 / -mvPosition.z) * twinkle * (1.0 + uStretch);
+    gl_PointSize = min(size * uPixelRatio * (280.0 / max(depth, 1.0)) * twinkle * vStretch,
+      uMaxPointSize * uPixelRatio);
   }
 `;
 
@@ -61,7 +65,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 uv = gl_PointCoord.xy - vec2(0.5);
     uv.x *= stretch;
     float dist = length(uv);
-    float alpha = smoothstep(0.5, 0.0, dist);
+    float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
     alpha *= uOpacity * vTwinkle / (0.4 + 0.6 * stretch);
     gl_FragColor = vec4(uColor, alpha);
   }
@@ -119,7 +123,8 @@ class StarLayer {
         uOpacity: { value: config.opacity },
         uTravel: { value: 0 },
         uWrapRange: { value: wrapRange },
-        uStretch: { value: 0 }
+        uStretch: { value: 0 },
+        uMaxPointSize: { value: config.maxPointSize }
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -129,6 +134,8 @@ class StarLayer {
     });
 
     this.points = new Points(this.geometry, this.material);
+    // Positions wrap in the shader, so the original geometry bounds are stale.
+    this.points.frustumCulled = false;
   }
 
   setPixelRatio(ratio: number): void {
@@ -177,7 +184,8 @@ export class Stars {
           driftSpeed: 0.02,
           travelSpeed: 1.1,
           opacity: 0.55,
-          maxStretch: 0.6 * stretchScale
+          maxStretch: 0.6 * stretchScale,
+          maxPointSize: isCompact ? 10 : 16
         },
         color: new Color(0.6, 0.66, 0.85)
       },
@@ -190,7 +198,8 @@ export class Stars {
           driftSpeed: 0.035,
           travelSpeed: 2.0,
           opacity: 0.75,
-          maxStretch: 1.4 * stretchScale
+          maxStretch: 1.4 * stretchScale,
+          maxPointSize: isCompact ? 14 : 24
         },
         color: new Color(0.75, 0.8, 0.95)
       },
@@ -203,7 +212,8 @@ export class Stars {
           driftSpeed: 0.05,
           travelSpeed: 3.2,
           opacity: 0.95,
-          maxStretch: 2.2 * stretchScale
+          maxStretch: 2.2 * stretchScale,
+          maxPointSize: isCompact ? 20 : 32
         },
         color: new Color(0.9, 0.93, 1.0)
       }

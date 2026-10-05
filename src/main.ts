@@ -9,10 +9,10 @@ import { initScrollReveal } from "./ui/ScrollReveal";
 function isWebGLAvailable(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2") || canvas.getContext("webgl"))
-    );
+    // The renderer requires WebGL 2. Release this probe context immediately.
+    const context = canvas.getContext("webgl2");
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    return context !== null;
   } catch {
     return false;
   }
@@ -31,14 +31,12 @@ async function mountScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Pr
   // Three.js and the scene are the bulk of the JavaScript. Loading them as a
   // separate chunk lets the content, fonts, and reveals start first, and
   // devices without WebGL never download them at all.
-  const [{ SpaceScene }, { initCockpitControls }, { initHeroFocal }, { initSceneNudge }, { initViewToggle }] =
-    await Promise.all([
-      import("./scene/Scene"),
-      import("./ui/CockpitControls"),
-      import("./ui/HeroFocal"),
-      import("./ui/SceneNudge"),
-      import("./ui/ViewToggle")
-    ]);
+  const [{ SpaceScene }, { initCockpitControls }, { initSceneNudge }, { initViewToggle }] = await Promise.all([
+    import("./scene/Scene"),
+    import("./ui/CockpitControls"),
+    import("./ui/SceneNudge"),
+    import("./ui/ViewToggle")
+  ]);
 
   const scene = new SpaceScene(canvas);
   scene.start();
@@ -57,13 +55,9 @@ async function mountScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Pr
   scene.onDestinationSelect((id) => scrollToSection(id, reducedMotion));
 
   const disposeNudge = initSceneNudge(scene);
-  const hero = document.querySelector<HTMLElement>(".hero");
-  const heroTitle = document.querySelector<HTMLElement>(".hero-title");
-  const disposeHeroFocal = hero && heroTitle ? initHeroFocal(scene, hero, heroTitle) : () => {};
 
   return () => {
     disposeNudge();
-    disposeHeroFocal();
     scene.dispose();
   };
 }
@@ -88,10 +82,12 @@ function bootstrap(): void {
   const disposeCtf = initCtf(reducedMotion);
 
   let disposeScene: () => void = () => {};
+  let disposed = false;
   if (canvas && isWebGLAvailable()) {
     mountScene(canvas, reducedMotion)
       .then((dispose) => {
-        disposeScene = dispose;
+        if (disposed) dispose();
+        else disposeScene = dispose;
       })
       .catch(() => useStaticBackground(canvas));
   } else {
@@ -100,12 +96,14 @@ function bootstrap(): void {
 
   window.addEventListener(
     "pagehide",
-    () => {
+    (event) => {
+      // A back/forward cache restore keeps the same DOM and module instance.
+      if (event.persisted) return;
+      disposed = true;
       disposeParallax();
       disposeCtf();
       disposeScene();
-    },
-    { once: true }
+    }
   );
 }
 

@@ -23,6 +23,7 @@ The application has three layers:
 * Modern CSS (custom properties, `100dvh`, `backdrop-filter`, fixed background with scrolling content)
 * GitHub Actions for CI
 * `@fontsource-variable/radio-canada-big` (display and body) and `@fontsource/jetbrains-mono` (mono): open-source fonts under the SIL Open Font License, self-hosted and bundled by Vite. These are the only dependencies added for the content layer.
+* Icons from Lucide (ISC License), inlined as an SVG sprite at the top of `<body>` in `index.html`. Not an npm dependency: copy the shapes from the official `lucide-static` icon files when adding one. The license notice lives in an HTML comment above the sprite and in full in `licenses/lucide-icons.txt`.
 
 No UI framework, animation library, component library, CSS framework, or state management library is used. Keep it that way unless there is a strong, specific reason to introduce a new dependency.
 
@@ -35,6 +36,7 @@ Tokens live as custom properties on `:root` in `src/styles.css`.
 * Mono font: `--font-mono`, JetBrains Mono (400 and 500), falling back to `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`. Used sparingly for small metadata only: indexes, section meta, table types, contact keys.
 * Palette: `--ink` (near black background), `--ink-raised`, `--fg` (cool white), `--fg-dim`, `--fg-faint`, `--hairline`, `--focus-ring`, and the muted slab tints `--tint-navy`, `--tint-charcoal`, `--tint-teal`. Cool whites, near blacks, and muted blues only.
 * Easing: `--ease-out-expo`, `cubic-bezier(0.22, 1, 0.36, 1)`, with durations from `--dur-slow` (0.8s) to `--dur-slower` (1.2s). Motion is slow, heavy, and deliberate.
+* Icons: Lucide only, added as a `<symbol id="i-name">` in the sprite and used as `<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-name" /></svg>`. They are `1em`, inherit `currentColor`, and are always decorative beside a visible text label, never the only label (icon only controls need an `aria-label`). Use them for functional cues (actions, links, directions, metadata keys), not as decoration, and never styled as badges or pills. Lucide no longer ships brand logos, so use neutral icons for third party services.
 * Case convention: sentence case everywhere (headings, navigation, buttons, labels, metadata). Do not use all caps text, `text-transform: uppercase`, or decorative square bracket labels; they read as templated. Short metadata uses the form `01 / Profile`.
 
 ## Development Commands
@@ -72,13 +74,16 @@ npm run preview
 
 ## Performance Guidelines
 
-* Cap the renderer pixel ratio, for example `Math.min(window.devicePixelRatio, 2)`, with a lower cap on small screens.
+* Cap the background renderer at 1.25 pixel ratio and 1.5 million pixels on desktop, or 1 pixel ratio and 600,000 pixels on compact and low power devices. Text stays at native resolution. Adaptive resolution can lower the background further under sustained load.
+* Cap rendering at 60 fps during interaction and 30 fps when idle. Reduced motion freezes ambient animation and stops rendering after interaction settles. Hidden tabs do not render. Preserve frame cadence across high refresh displays.
+* Planet surfaces share one small, mipmapped procedural noise volume generated once at startup, with no downloaded texture assets or per-frame noise baking. Dispose the volume with the scene. Cap star sprite dimensions, including during warp and near the camera.
+* Use analytic sphere hits for spherical planet targets and reuse scratch objects. Skip fully transparent beacons and hidden spaceship draws. Keep profiling globals and synchronous GPU timing calls out of production.
 * Reduce particle counts and geometry segment counts on narrow viewports.
 * Use delta time from a single shared clock for all animation, not frame counters.
 * Avoid expensive per-frame work such as re-creating geometries, re-compiling shaders, or reading layout properties in the render loop.
 * Any pointer or touch driven interaction that could fire at a high event rate (hover raycasting, drag based camera orbit) must be capped to run at most once per rendered frame, not once per raw input event.
 * Pause the render loop entirely when the page is hidden (`visibilitychange`), and resume it when visible again.
-* Treat low power devices (Save-Data, very low `deviceMemory`, or very few cores) like compact screens: fewer particles, lower segment counts, shorter streaks, and a 30 fps cap. Reduced motion also caps the frame rate at 30 fps.
+* Treat low power devices (Save-Data, very low `deviceMemory`, or very few cores) like compact screens: fewer particles, lower segment counts, shorter streaks, and a 30 fps cap. Reduced motion renders at most 30 fps while responding to input and stops when settled.
 * Never read layout in a scroll handler or the render loop. Measure document height on resize or with a `ResizeObserver`, and only read `scrollY` on scroll.
 * Do not use `backdrop-filter` on fixed elements over the live canvas; the blur is recomputed every frame. Use a solid tint instead.
 * Large parallax layers drop their transform when off screen so their compositing layers can be released.

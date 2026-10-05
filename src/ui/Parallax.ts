@@ -31,6 +31,7 @@ export function initParallax(reducedMotion: boolean): () => void {
 
   let viewportHeight = window.innerHeight;
   let frameId: number | null = null;
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const measure = (): void => {
     viewportHeight = window.innerHeight;
@@ -46,7 +47,7 @@ export function initParallax(reducedMotion: boolean): () => void {
     frameId = null;
     const scrollY = window.scrollY;
     for (const layer of layers) {
-      if (scrollY + viewportHeight < layer.top || scrollY > layer.bottom) {
+      if (motionQuery.matches || scrollY + viewportHeight < layer.top || scrollY > layer.bottom) {
         // Off screen: drop the transform so the browser can release the
         // layer's compositing memory until it is needed again.
         if (!Number.isNaN(layer.last)) {
@@ -79,12 +80,14 @@ export function initParallax(reducedMotion: boolean): () => void {
   resizeObserver.observe(document.body);
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", remeasure);
+  motionQuery.addEventListener("change", schedule);
   remeasure();
 
   return () => {
     resizeObserver.disconnect();
     window.removeEventListener("scroll", schedule);
     window.removeEventListener("resize", remeasure);
+    motionQuery.removeEventListener("change", schedule);
     if (frameId !== null) {
       cancelAnimationFrame(frameId);
     }
