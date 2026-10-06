@@ -1,6 +1,7 @@
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./styles.css";
+import { initAutoScroll } from "./ui/AutoScroll";
 import { initCtf } from "./ui/Ctf";
 import { initCVButton } from "./ui/CVButton";
 import { initParallax } from "./ui/Parallax";
@@ -85,6 +86,7 @@ function bootstrap(): void {
   const disposeCtf = initCtf(reducedMotion);
   const disposeTopbar = initTopbar();
   const disposeTerminal = initTerminal(reducedMotion);
+  const disposeAutoScroll = initAutoScroll(reducedMotion);
 
   let disposeScene: () => void = () => {};
   let disposed = false;
@@ -109,6 +111,7 @@ function bootstrap(): void {
       disposeCtf();
       disposeTopbar();
       disposeTerminal();
+      disposeAutoScroll();
       disposeScene();
     }
   );

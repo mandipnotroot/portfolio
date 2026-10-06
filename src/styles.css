@@ -61,6 +61,11 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Section snapping in src/ui/AutoScroll.ts replaces CSS snapping. */
+html.auto-scroll {
+  scroll-snap-type: none;
+}
+
 body {
   min-height: 100dvh;
   overflow-x: hidden;
@@ -230,7 +235,8 @@ button {
   background: linear-gradient(currentColor, currentColor) no-repeat 50% calc(100% - 0.55rem) / 1.1rem 1px;
 }
 
-.topbar-term {
+.topbar-term,
+.topbar-tour {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
@@ -245,11 +251,14 @@ button {
   transition: color var(--dur-slow) var(--ease-out-expo);
 }
 
-.topbar-term:hover {
+.topbar-term:hover,
+.topbar-tour:hover,
+.topbar-tour[aria-pressed="true"] {
   color: var(--fg);
 }
 
-.topbar-term[hidden] {
+.topbar-term[hidden],
+.topbar-tour[hidden] {
   display: none;
 }
 
@@ -1362,6 +1371,16 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   .topbar-term-label,
   .topbar-term kbd {
     display: none;
+  }
+
+  /* Visually hidden but kept as the button's accessible name. */
+  .topbar-tour-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .topbar-actions {
