@@ -214,9 +214,232 @@ button {
   gap: clamp(0.8rem, 2.4vw, 2rem);
 }
 
-.topbar .topbar-cv {
+.topbar-actions {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 1.6vw, 1.4rem);
+}
+
+.topbar .topbar-cv {
   color: var(--fg);
+}
+
+.topbar-nav a[aria-current] {
+  color: var(--fg);
+  background: linear-gradient(currentColor, currentColor) no-repeat 50% calc(100% - 0.55rem) / 1.1rem 1px;
+}
+
+.topbar-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  justify-content: center;
+  font: inherit;
+  color: var(--fg-dim);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--dur-slow) var(--ease-out-expo);
+}
+
+.topbar-term:hover {
+  color: var(--fg);
+}
+
+.topbar-term[hidden] {
+  display: none;
+}
+
+.topbar-term kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.5em;
+  font-family: var(--font-mono);
+  font-size: var(--mono-xs);
+  color: var(--fg-dim);
+  border: 1px solid var(--hairline-strong);
+}
+
+.topbar-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--fg);
+  opacity: 0.7;
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+/* Terminal (src/ui/Terminal.ts) */
+
+html:has(.term[open]) {
+  overflow: hidden;
+}
+
+.term {
+  width: min(44rem, calc(100% - 2 * var(--gutter)));
+  max-width: none;
+  height: min(34rem, 80dvh);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  display: none;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: var(--mono-sm);
+  color: var(--fg);
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: 0 2rem 6rem rgb(0 0 0 / 0.6);
+}
+
+.term[open] {
+  display: flex;
+  animation: term-in var(--dur-slow) var(--ease-out-expo);
+}
+
+.term::backdrop {
+  background: rgb(var(--ink-rgb) / 0.72);
+}
+
+@keyframes term-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+.term-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0.25rem 0.25rem 1.1rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.term-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: var(--mono-xs);
+  color: var(--fg-dim);
+}
+
+.term-close {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.1rem;
+  color: var(--fg-dim);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--dur-slow) var(--ease-out-expo);
+}
+
+.term-close:hover {
+  color: var(--fg);
+}
+
+.term-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.1rem 0.5rem;
+  line-height: 1.7;
+}
+
+.term-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.term-echo:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.term-echo {
+  color: var(--focus-ring);
+}
+
+.term-dim {
+  color: var(--fg-dim);
+}
+
+.term-err {
+  color: #c9a7a7;
+}
+
+.term-form {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 1.1rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.term-prompt {
+  color: var(--focus-ring);
+}
+
+.term-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  /* 16px or larger, so mobile Safari does not zoom in on focus. */
+  font: 500 1rem var(--font-mono);
+  color: var(--fg);
+  caret-color: var(--focus-ring);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.term-form:has(.term-input:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--focus-ring);
+}
+
+.term-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
+  padding: 0 1.1rem;
+}
+
+.term-quick button.term-cmd {
+  min-height: 2.75rem;
+  padding: 0;
+  font: inherit;
+  font-size: var(--mono-xs);
+  color: var(--fg-dim);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+  transition: color var(--dur-slow) var(--ease-out-expo);
+}
+
+.term-quick button.term-cmd:hover {
+  color: var(--fg);
+}
+
+.term-hint {
+  padding: 0.4rem 1.1rem calc(0.9rem + env(safe-area-inset-bottom));
+  font-size: var(--mono-xs);
+  line-height: 1.5;
+  color: var(--fg-dim);
 }
 
 /* Hero */
@@ -1096,7 +1319,7 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 
 @media (max-width: 767px) {
   :root {
-    --topbar-h: calc(8rem + 1px);
+    --topbar-h: calc(5.5rem + 1px);
     --mono-xs: 0.75rem;
   }
 
@@ -1106,25 +1329,57 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 
   .topbar {
     grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
+    grid-template-rows: 2.75rem 2.75rem;
     row-gap: 0;
-    padding-top: calc(0.25rem + env(safe-area-inset-top));
-    padding-bottom: 0.25rem;
+    align-content: start;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: 0;
+    transition: transform var(--dur-slow) var(--ease-out-expo);
+  }
+
+  /* Tucked while reading downward; the progress hairline stays in view. */
+  .topbar.is-tucked {
+    transform: translateY(calc(-100% + 1px));
   }
 
   .topbar-nav {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    justify-content: space-between;
     grid-column: 1 / -1;
     grid-row: 2;
-    gap: 0.25rem 0.75rem;
+    gap: 0;
+    margin-inline: -0.6rem;
     font-size: 0.875rem;
   }
 
   .topbar-nav a {
-    flex: 1 1 auto;
     min-width: 0;
+    padding-inline: 0.6rem;
     white-space: nowrap;
+  }
+
+  .topbar-term-label,
+  .topbar-term kbd {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 0.25rem;
+    margin-right: -0.5rem;
+  }
+
+  .topbar .topbar-cv {
+    padding-inline: 0.5rem;
+  }
+
+  .term {
+    width: 100%;
+    height: min(36rem, 88dvh);
+    font-size: var(--mono-xs);
+    margin: auto 0 0;
+    border-inline: 0;
+    border-bottom: 0;
   }
 
   .hero {
@@ -1429,6 +1684,18 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 
   body.cockpit-active .hero-foot {
     padding-bottom: 0;
+  }
+
+  .term {
+    height: 100dvh;
+  }
+
+  .term-hint {
+    display: none;
+  }
+
+  .term-quick {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .cockpit-controls {

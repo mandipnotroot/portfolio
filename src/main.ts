@@ -5,6 +5,8 @@ import { initCtf } from "./ui/Ctf";
 import { initCVButton } from "./ui/CVButton";
 import { initParallax } from "./ui/Parallax";
 import { initScrollReveal } from "./ui/ScrollReveal";
+import { initTerminal } from "./ui/Terminal";
+import { initTopbar } from "./ui/Topbar";
 
 function isWebGLAvailable(): boolean {
   try {
@@ -81,6 +83,8 @@ function bootstrap(): void {
   initScrollReveal(reducedMotion);
   const disposeParallax = initParallax(reducedMotion);
   const disposeCtf = initCtf(reducedMotion);
+  const disposeTopbar = initTopbar();
+  const disposeTerminal = initTerminal(reducedMotion);
 
   let disposeScene: () => void = () => {};
   let disposed = false;
@@ -103,6 +107,8 @@ function bootstrap(): void {
       disposed = true;
       disposeParallax();
       disposeCtf();
+      disposeTopbar();
+      disposeTerminal();
       disposeScene();
     }
   );

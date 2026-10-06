@@ -57,6 +57,10 @@ The name, tagline, about text, skills, project entries, and contact links are pl
 * The large statement between Projects and Contact.
 * The contact rows in the `#contact` section (email, GitHub, LinkedIn).
 
+## Terminal
+
+Press `/` or use the terminal button in the top bar to open a small command line (`help`, `ls`, `whoami`, `about`, `skills`, `projects`, `contact`, `cv`, `cd <section>`). It stores no content of its own: every answer is read from the markup in `index.html`, so editing the page keeps it in sync. It is implemented in `src/ui/Terminal.ts`.
+
 ## Hidden capture the flag
 
 The page hides a three stage puzzle: a base64 comment in the page source, a ROT13 hint printed by `whoami()` in the browser console, and a trigger word that reveals a flag in the footer. It is implemented in `src/ui/Ctf.ts`.

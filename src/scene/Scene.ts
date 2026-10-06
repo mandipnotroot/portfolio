@@ -240,6 +240,11 @@ export class SpaceScene {
     }
   };
   private readonly onCockpitKeyDown = (event: KeyboardEvent): void => {
+    // Letters typed into a field (the terminal, for one) are text, not thrust.
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+      return;
+    }
     const handled = this.setCockpitKey(event.key, true);
     if (handled) {
       this.markInteraction();
