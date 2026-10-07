@@ -184,11 +184,48 @@
               you are currently focused on learning or building. Two or three sentences is enough.
             </p>
 
-            <dl class="facts reveal" style="--delay: 0.12s">
-              <div class="fact">
-                <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map-pin" /></svg><span>Based in</span></dt>
-                <dd>Your city</dd>
+            <figure class="location reveal" aria-labelledby="location-title" style="--delay: 0.1s">
+              <div class="location-globe" role="img" aria-label="Earth viewed toward Asia, with Kathmandu marked north of India">
+                <svg viewBox="0 0 440 440" aria-hidden="true" focusable="false">
+                  <defs>
+                    <radialGradient id="globe-ocean" cx="38%" cy="30%" r="72%">
+                      <stop offset="0" stop-color="#244052" />
+                      <stop offset="0.63" stop-color="#102230" />
+                      <stop offset="1" stop-color="#080f18" />
+                    </radialGradient>
+                    <radialGradient id="globe-shade" cx="34%" cy="28%" r="75%">
+                      <stop offset="0.36" stop-color="#05060a" stop-opacity="0" />
+                      <stop offset="1" stop-color="#05060a" stop-opacity="0.7" />
+                    </radialGradient>
+                    <clipPath id="globe-clip"><circle cx="220" cy="220" r="171" /></clipPath>
+                  </defs>
+                  <circle class="globe-orbit" cx="220" cy="220" r="203" />
+                  <circle cx="220" cy="220" r="171" fill="url(#globe-ocean)" />
+                  <g clip-path="url(#globe-clip)">
+                    <g class="globe-grid">
+                      <ellipse cx="220" cy="220" rx="70" ry="171" />
+                      <ellipse cx="220" cy="220" rx="131" ry="171" />
+                      <path d="M220 49v342M49 220h342M57 170c82 41 244 41 326 0M57 270c82-41 244-41 326 0M92 114c65 50 191 50 256 0M92 326c65-50 191-50 256 0" />
+                    </g>
+                    <!-- Simplified Natural Earth land outlines, projected toward Nepal. Source: https://github.com/topojson/world-atlas (ISC). -->
+                    <path class="globe-land" d="M137,306.9L138.7,311.3L136.9,312.1L135.8,332.3L132.5,332.9L125.9,325.5L124,313.2L124.5,310.6L131.6,308.3L134.4,302.6L136.2,305.1ZM368.7,283.5L367.8,304.2L346.5,334.7L339.4,341L337.4,341.6L339.9,336.2L336.9,338.9L341.5,333.4L336.3,338.7L336.9,335.4L333.8,335.1L318,344.7L301.2,349.9L305,344.7L304.4,334.6L309.2,324.5L308.8,326.2L325.3,315.8L338.6,299.1L345.8,298.1L352.9,286.1L359.5,284.6L356.1,293.6L361.4,296.6L369.1,276.3L369,282.5ZM337.9,289.4L335.8,290.3L344.4,282.7L339.5,287ZM301.3,289.9L306.9,288L318.7,290.4L308.5,292.5L292.7,291.6L294.7,288.8L301,289.1ZM358.6,257.5L360.6,262.5L365.5,255.5L374.1,255.9L377.3,259.1L378.6,268.5L376,269.9L373.3,266.1L369.8,272.6L362.8,274.5L364.3,266L357.5,264.5L356.2,266.6L354.6,263.9L357.7,260.8L355.1,262L352,259.8L358.3,256.6ZM341.4,257.2L338.1,261.6L330.3,264L332,268.1L337.4,264.3L333.3,269.1L336.5,277.4L334.5,277.9L335.7,275.3L332.9,276.5L332,271.5L330.4,279.8L328,280.1L326.9,273.4L330,263.2L341,256.7ZM348.4,255.4L347.3,261.6L345.9,256.7L346.9,253.1L348.2,254.3ZM294.1,288.8L285.5,285.7L264.9,260.8L271.2,260.9L280.2,268.8L285.4,270.1L289.1,273.2L288,275.7L295.1,281L294.4,284.5ZM324.9,261L327.6,262.9L324.8,264L320.6,278.4L306,278.7L303.1,267.3L313,260.3L322.5,246.9L327.6,250L323.5,257.4L325.3,259.6ZM342.5,236.4L341.2,245.2L336.8,240.1L333.8,243.8L340,233.2L342.2,235.4ZM223.6,260.8L221,261.5L219.6,259.2L220.4,250.2L225.3,256.9L224.9,259.9ZM336.8,232.7L335.2,237L334.4,231.7L335.5,233.2L336.7,229.9ZM339.2,226.2L338.6,232.6L336.5,225.9L338.5,225.3ZM327.1,210.7L329,210.1L330.5,214L330.3,222.5L335.3,222.6L336.1,226.1L328.1,224.6L325.2,217.8L325.8,211ZM301.8,216.4L297.8,217.7L297.3,215.1L302.2,212L302.1,214.5ZM323.8,198.3L323.5,201L321,196.8L322.4,190.9L323.8,193.4ZM335.4,157.8L334.9,162.8L333,161.2L334.1,157.7ZM98.8,140.4L95.7,144.1L94.8,139.6L97.9,140ZM339.2,145.6L341.4,151.2L338,158.8L335.4,156.3L330.3,161L332.8,162.3L333.4,168.9L328.5,163.6L330.7,155.8L334.9,153.5L333.7,148.1L335.3,148.9L335.7,144L332.6,134.8L337.5,143ZM330.1,126.5L331,125.1L333.4,127.5L330.7,135.3L325.7,124.5L328.8,126.2ZM317,112L321.4,115.2L319.5,115.4L325,123.5L308.5,105.1L314.5,110.1ZM115.5,94.9L114.3,93.7L122.3,89.6L117.7,93.8ZM131.7,86.5L115.2,101.9L110.4,100.1L131.2,86ZM151.9,70.9L144.6,72.3L153.1,67.4L150.9,69.1L152.3,70.1ZM154,151.7L155.5,155L151.1,158.3L150.6,161.8L159.7,165.3L161.5,159.8L159.9,156.4L161.1,154.2L164.9,154.6L163.8,151.1L161.2,153.5L162.1,148.9L159.4,144.2L165.4,142.6L167,138.4L159.4,138.2L153.1,141.9L153.6,150.1ZM51.3,192.2L63.6,151.2L81.6,129.5L81.5,134L85.5,133.5L92.7,139.8L86.7,147.5L90.9,163.6L97.6,158.6L105.8,169.1L110,168.6L114.1,172L125,157.9L118.2,157.2L111.4,152.7L113.4,144.5L127.9,142.4L134.2,147.7L140.4,147.7L141.6,144.8L137.4,135.8L144.1,132L136.4,132.4L136.7,136L131.9,136.6L131.3,133.5L133.7,132.1L131,129.5L120.3,137.6L119.5,142.1L114.7,142.9L114.1,140L111.2,141.8L110.1,140.2L107.8,147.8L103.9,149.9L109,134.6L110.3,121L105.3,128.4L105.1,137.7L103.9,135.9L99,141.4L104.3,121.2L100.4,122.3L98.3,119.9L86.4,129.4L82,129.5L83.2,124.5L95,110.8L97,115.5L107.6,103L108.2,105L110.7,102.6L110,104.1L120.7,100.4L123.4,101.6L134.5,95.1L126.1,102.3L128.2,102.2L127.7,104.5L136.6,105.4L141.5,101.1L143,103.1L146.8,98.5L153.7,99.2L147.9,97L148.6,94.7L162.2,87.7L160.5,86.3L150.8,89.7L134.2,100.9L130.5,100.8L138.6,91.9L134.8,93L134.2,91.1L142.4,85.3L168.5,79L176.6,79.6L175,82.9L178.8,89L173.8,91L170.5,88.4L168.6,94.6L171.1,92.2L172.3,94.1L179.2,92.3L182.8,87.6L184.8,88.8L182.5,91.7L192.7,89L198.3,91.1L200.4,88.1L207.3,92.3L207.2,86.5L211.3,83.1L213.5,84.7L210.9,96.4L214.4,93.3L215.3,83.7L216.5,86.8L217.8,84.7L221.4,85.7L220.4,82.3L225.6,81.7L225.5,79.6L235,74.4L243.5,76L242.9,79.3L255.4,77.2L263.9,80.3L262.2,78.5L267,76.9L263.9,75L279.3,72.8L279.6,70.2L282.1,70.5L278.5,67.1L286.1,66.5L283.7,65L285.4,65L298.4,73.4L305.8,80.8L304,80.6L305.3,84.3L317.5,93.2L324.7,103.5L310.9,93.4L298.5,80L302.8,85L299.5,83.6L299.6,85.3L304.7,89.8L297.8,96.2L301,108.1L310.1,108.4L318.3,119.1L321.6,134.1L318.5,135.9L317,147.6L325.8,159L322.3,162.5L319.8,155.5L314.7,153.5L313.8,149.4L307.4,153.4L305.8,147.7L301.7,154.1L305.3,158.4L308.2,156.3L312.4,157.9L308.5,165.2L317.2,172.6L320.2,182.5L317.2,194.8L312.4,201.5L301.5,208.2L301.2,211.4L295.9,208.3L290.3,215.2L299.7,227.1L301.7,237.5L291.9,248.3L291.4,244.5L277.2,236.2L275.6,248.7L286.4,258.1L290.2,269.7L282.3,266.7L278.4,256.5L273.7,251.4L273.3,253.2L273.9,242.4L268.3,226.7L263.6,230.8L260.3,230.1L260.2,223.6L251.2,210.7L248.7,210.7L248.3,213.7L239.3,215.1L238.2,219.2L226.3,230.2L220.9,232.2L219.6,248.6L212.7,255.6L201.5,231.6L199.6,215.5L193.5,216.6L183.6,202.3L170.8,202.1L160.8,198.9L159.3,194.4L151.9,194.2L143.8,182.1L141.5,182.7L141.6,189.6L144.3,199.1L146.8,196.4L146.2,201.7L151.6,202.3L158.6,196.6L158.7,203.1L165.4,209.8L159.4,215.2L158.6,219L150.3,223.8L133.7,229.6L120.7,230.7L120.7,218.1L112.6,180.7L114.6,176.8L110.9,181.4L110.2,174.4L110.5,209.6L112.7,218.5L120.2,231.3L118.6,232.9L122.6,237.8L139.2,237.4L131.3,254.7L110.8,272.1L108.6,277.2L109.5,287.5L115.4,304.6L113.5,308.8L105.8,313.2L110.5,322.9L106.6,325.4L108.9,331.7L106.5,337.8L98.5,335.8L92.7,329.7L80.8,312.9L68.3,288.5L58.2,242L58.4,225.1L56,224L55.3,216.8L51.3,215L49.6,210.4L50.7,195.8ZM288.2,63.2L283.5,61.2L310,74.8L294.1,66L298.5,68.4L257.4,53.4L238.8,50L262.3,54.3L284.9,61.8ZM198.4,86.2L195,85.6L194.8,83L201.8,78.4L212.1,76.4L197.7,84.4ZM193.1,66.9L184.8,69.4L193.7,66.3ZM231.2,72.9L225.6,71.2L227.1,69.7L230.5,71.6ZM209.3,54.5L206,54.6L207.6,52.1L205.3,51.2L212.7,50.3L210.4,50.9L213.5,52L211.2,52.3L216.5,52.8L210,54.4ZM201.6,58.4L163.2,64.6L157.5,61.9L148.8,64.7L169.9,56.7L198.5,52L204.5,52.1L202.3,53.2L204.9,54.6L199.6,56.2L202.9,57.6Z" />
+                    <circle cx="220" cy="220" r="171" fill="url(#globe-shade)" />
+                  </g>
+                  <circle class="globe-edge" cx="220" cy="220" r="171" />
+                  <circle class="globe-marker-ring" cx="234" cy="197" r="12" />
+                  <circle class="globe-marker" cx="234" cy="197" r="3.5" />
+                  <path class="globe-leader" d="M246 197h77l25-25h65" />
+                  <circle class="globe-leader-end" cx="413" cy="172" r="2" />
+                </svg>
               </div>
+              <figcaption class="location-caption">
+                <span class="location-kicker"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map-pin" /></svg>Based in</span>
+                <strong id="location-title">Kathmandu<span>, Nepal</span></strong>
+                <span class="location-coordinates">27.7° N / 85.3° E</span>
+              </figcaption>
+            </figure>
+
+            <dl class="facts reveal" style="--delay: 0.12s">
               <div class="fact">
                 <dt><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-crosshair" /></svg><span>Focus</span></dt>
                 <dd>Your focus area</dd>
@@ -374,20 +411,31 @@
 
     <aside id="sky-notes" class="sky-notes" aria-labelledby="sky-notes-title">
       <div class="wrap sky-notes-inner">
-        <div>
+        <div class="sky-notes-intro">
           <p class="sky-notes-index">Field notes / Astronomy</p>
           <h2 id="sky-notes-title">A measured backdrop.</h2>
-          <p class="sky-notes-copy">Cybersecurity is the work. Astronomy is an interest. Earth and the four section worlds take their appearance and relative spin and orbital periods from NASA's planet facts.</p>
+          <p class="sky-notes-copy">Astronomy shapes the setting. NASA planet facts inform the appearance, spin, and orbit of the five worlds in the scene.</p>
         </div>
-        <div class="sky-notes-data">
-          <p>Earth <span>23.9 h spin / 365.25 d orbit</span></p>
-          <p>Mercury <span>59 d spin / 88 d orbit</span></p>
-          <p>Venus <span>243 d retrograde spin / 225 d orbit</span></p>
-          <p>Mars <span>24.6 h spin / 687 d orbit</span></p>
-          <p>Saturn <span>10.7 h spin / 10,756 d orbit</span></p>
-          <p class="sky-notes-method">Exhibit model: orbital paths are local staging, not actual positions. Distances and sizes are compressed. Spin clock: 8 Earth hours per second. Orbit clock: 1 Earth day per second. Stars and galaxy are procedural, not a star catalog or sky map.</p>
-          <p class="sky-notes-sources">NASA facts: <a href="https://science.nasa.gov/mercury/facts/">Mercury</a> · <a href="https://science.nasa.gov/venus/venus-facts/">Venus</a> · <a href="https://science.nasa.gov/earth/facts/">Earth</a> · <a href="https://science.nasa.gov/mars/facts/">Mars</a> · <a href="https://science.nasa.gov/saturn/facts/">Saturn</a>. Orbital eccentricities: <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">NASA JPL</a>.</p>
+        <div class="sky-notes-data" aria-label="Planet rotation and orbit periods">
+          <div class="sky-notes-feature">
+            <span class="sky-notes-feature-label">01 / Home world</span>
+            <h3>Earth</h3>
+            <p><span>Spin <strong>23.9 h</strong></span><span>Orbit <strong>365.25 d</strong></span></p>
+          </div>
+          <div class="sky-notes-worlds">
+            <div><h3>Mercury</h3><p>59 d spin <span>/</span> 88 d orbit</p></div>
+            <div><h3>Venus</h3><p>243 d retrograde spin <span>/</span> 225 d orbit</p></div>
+            <div><h3>Mars</h3><p>24.6 h spin <span>/</span> 687 d orbit</p></div>
+            <div><h3>Saturn</h3><p>10.7 h spin <span>/</span> 10,756 d orbit</p></div>
+          </div>
         </div>
+        <details class="sky-notes-details">
+          <summary>Model and sources <span aria-hidden="true">+</span></summary>
+          <div class="sky-notes-detail-body">
+            <p>Orbital paths are local staging, not actual positions. Distances and sizes are compressed. Spin clock: 8 Earth hours per second. Orbit clock: 1 Earth day per second. Stars and galaxy are procedural, not a star catalog or sky map.</p>
+            <p>NASA facts: <a href="https://science.nasa.gov/mercury/facts/">Mercury</a> · <a href="https://science.nasa.gov/venus/venus-facts/">Venus</a> · <a href="https://science.nasa.gov/earth/facts/">Earth</a> · <a href="https://science.nasa.gov/mars/facts/">Mars</a> · <a href="https://science.nasa.gov/saturn/facts/">Saturn</a>. Orbital eccentricities: <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">NASA JPL</a>.</p>
+          </div>
+        </details>
       </div>
     </aside>
 

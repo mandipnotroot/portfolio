@@ -85,6 +85,7 @@ export function initTerminal(reducedMotion: boolean): () => void {
       summary: "Read the profile",
       run: () => {
         print(text(".statement"));
+        print(`${text(".location-kicker").padEnd(10)}${text(".location-caption strong")}`, "dim");
         for (const fact of document.querySelectorAll(".fact")) {
           const key = fact.querySelector("dt")?.textContent?.trim() ?? "";
           const value = fact.querySelector("dd")?.textContent?.trim() ?? "";
