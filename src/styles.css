@@ -60,15 +60,9 @@ html {
   color: var(--fg);
   overflow-x: hidden;
   scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
   scroll-padding-top: var(--header-offset);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-}
-
-/* Section snapping in src/ui/AutoScroll.ts replaces CSS snapping. */
-html.auto-scroll {
-  scroll-snap-type: none;
 }
 
 body {
@@ -229,7 +223,7 @@ button {
 
 .topbar-nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: clamp(0.8rem, 2.4vw, 2rem);
 }
 
@@ -684,6 +678,10 @@ body.alt-view-active .hero-observatory {
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+.hud:not(:has(.view-toggle:not([hidden]))) {
+  display: none;
 }
 
 .view-toggle {
@@ -1272,7 +1270,6 @@ body.cockpit-active .cockpit-dashboard-light {
   min-height: 100dvh;
   padding: calc(var(--header-offset) + clamp(1.5rem, 5vh, 3rem)) var(--gutter-right) clamp(2.5rem, 8vh, 5rem) var(--gutter-left);
   overflow: hidden;
-  scroll-snap-align: start;
   border-top: 1px solid var(--hairline);
   /* Dense where the text sits, thinner where the scene shows through. */
   background:
@@ -1822,6 +1819,11 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 /* Small screens */
 
 @media (max-width: 767px) {
+  :root {
+    --topbar-h: calc(5.5rem + 1px);
+    --mono-xs: 0.75rem;
+  }
+
   .about-body {
     grid-template-columns: 1fr;
   }
@@ -1868,15 +1870,6 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
     grid-template-columns: 1fr;
   }
 
-  :root {
-    --topbar-h: calc(5.5rem + 1px);
-    --mono-xs: 0.75rem;
-  }
-
-  html {
-    scroll-snap-type: none;
-  }
-
   .topbar {
     grid-template-columns: 1fr auto;
     grid-template-rows: 2.75rem 2.75rem;
@@ -1899,13 +1892,13 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
     grid-column: 1 / -1;
     grid-row: 2;
     gap: 0;
-    margin-inline: -0.6rem;
+    margin-inline: -0.3rem;
     font-size: 0.875rem;
   }
 
   .topbar-nav a {
     min-width: 0;
-    padding-inline: 0.6rem;
+    padding-inline: 0.3rem;
     white-space: nowrap;
   }
 
@@ -1943,7 +1936,7 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   }
 
   .hero {
-    min-height: max(100svh, 42rem);
+    min-height: max(100svh, 34rem);
     background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.7), transparent 75%);
   }
 
@@ -1960,7 +1953,7 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
     inset: auto;
     min-width: 0;
     justify-content: flex-start;
-    padding: calc(var(--header-offset) + 4rem) var(--gutter-right) 0 calc(var(--gutter-left) + 1.25rem);
+    padding: calc(var(--header-offset) + clamp(1.5rem, 5svh, 3rem)) var(--gutter-right) 0 calc(var(--gutter-left) + 1.25rem);
   }
 
   .hero-eyebrow {
@@ -1979,8 +1972,8 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   }
 
   .hero-observatory {
-    left: 75%;
-    top: 75%;
+    left: 78%;
+    top: 78%;
     width: clamp(6rem, 12vh, 8rem);
     font-size: 0.58rem;
   }
@@ -2018,10 +2011,6 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
     flex-direction: row;
     justify-content: flex-end;
     gap: 0.25rem 0.75rem;
-  }
-
-  .hud:has(.view-toggle[hidden]):not(:has(.view-toggle:not([hidden]))) {
-    display: none;
   }
 
   .view-toggle {
@@ -2105,7 +2094,7 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 
   .slab {
     min-height: 100svh;
-    padding-block: 2rem calc(2.5rem + env(safe-area-inset-bottom));
+    padding-block: calc(var(--header-offset) + 1.25rem) calc(2.5rem + env(safe-area-inset-bottom));
     background: linear-gradient(180deg, rgb(var(--tint) / 0.55), rgb(var(--tint) / 0.94) 65%);
   }
 
@@ -2121,8 +2110,8 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   }
 
   .slab-inner {
-    row-gap: 3rem;
-    grid-template-rows: auto minmax(5rem, 1fr) auto;
+    row-gap: 1.5rem;
+    grid-template-rows: auto minmax(2rem, 1fr) auto;
   }
 
   .slab-num {
@@ -2180,10 +2169,6 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 }
 
 @media (pointer: coarse) {
-  html {
-    scroll-snap-type: none;
-  }
-
   .cockpit-control {
     width: 3rem;
     height: 3rem;
@@ -2206,6 +2191,21 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   }
 }
 
+@media (max-width: 767px) and (max-height: 650px) and (orientation: portrait) {
+  .hero-observatory {
+    display: none;
+  }
+
+  .hero-eyebrow {
+    margin-bottom: 1rem;
+  }
+
+  .hero-intro {
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+}
+
 @media (max-height: 560px) and (orientation: landscape) {
   :root {
     --topbar-h: 3.25rem;
@@ -2214,7 +2214,7 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   .topbar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-rows: auto;
-    gap: 0.75rem;
+    gap: 0.25rem;
     padding-block: env(safe-area-inset-top) 0;
   }
 
@@ -2222,19 +2222,23 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
     grid-column: auto;
     grid-row: auto;
     justify-content: center;
-    font-size: 0.875rem;
+    font-size: 0.8rem;
+  }
+
+  .topbar-nav a {
+    padding-inline: 0.2rem;
   }
 
   .hero {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.75fr);
     grid-template-rows: 1fr;
     align-items: center;
-    gap: 1.5rem;
+    gap: 0.75rem;
     height: auto;
     min-height: 100svh;
-    padding: calc(var(--header-offset) + 1rem) var(--gutter-right)
-      calc(1rem + env(safe-area-inset-bottom)) var(--gutter-left);
+    padding: calc(var(--header-offset) + 0.5rem) var(--gutter-right)
+      calc(0.5rem + env(safe-area-inset-bottom)) var(--gutter-left);
   }
 
   .hero-observatory {
@@ -2255,6 +2259,11 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
     justify-content: center;
   }
 
+  .hero::before,
+  .hero::after {
+    display: none;
+  }
+
   .hero-eyebrow {
     margin-bottom: 0.5rem;
   }
@@ -2272,6 +2281,10 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   .hero-intro {
     margin-top: 0.75rem;
     gap: 0.5rem;
+  }
+
+  .hero-role {
+    font-size: 0.875rem;
   }
 
   .cv-link {
@@ -2330,7 +2343,6 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-    scroll-snap-type: none;
   }
 
   *,

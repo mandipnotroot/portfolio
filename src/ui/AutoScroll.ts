@@ -260,9 +260,6 @@ export function initAutoScroll(reducedMotion: boolean): () => void {
   );
   measure();
 
-  // The glide replaces CSS snapping, which would otherwise pull against it.
-  if (snapping) root.classList.add("auto-scroll");
-
   if (tourButton) {
     tourButton.addEventListener("click", () => (touring ? stopTour() : startTour()), { signal });
     renderTour();
@@ -274,7 +271,6 @@ export function initAutoScroll(reducedMotion: boolean): () => void {
     cancelGlide();
     controller.abort();
     resizeObserver.disconnect();
-    root.classList.remove("auto-scroll");
     if (tourButton) tourButton.hidden = true;
   };
 }

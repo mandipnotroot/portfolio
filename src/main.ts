@@ -67,7 +67,6 @@ async function mountScene(canvas: HTMLCanvasElement, reducedMotion: boolean): Pr
 }
 
 function useStaticBackground(canvas: HTMLCanvasElement | null): void {
-  document.body.classList.add("no-webgl");
   if (canvas) {
     canvas.style.display = "none";
   }
