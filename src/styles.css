@@ -991,6 +991,44 @@ body.cockpit-active .cockpit-dashboard-light {
 .location-globe {
   width: min(72%, 27rem);
   flex: none;
+  border: 0;
+}
+
+.location-globe.is-interactive {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.location-globe.is-dragging {
+  cursor: grabbing;
+}
+
+.location-globe.is-interactive:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -1.5rem;
+  border-radius: 50%;
+}
+
+.location-approach .location-globe {
+  opacity: 0;
+  transform: translate(38%, -42%) rotate(-24deg) scale(0.18);
+  transition: transform 1.5s var(--ease-out-expo), opacity 1s ease-out;
+}
+
+.location-approach .location-caption {
+  opacity: 0;
+  transform: translateY(1rem);
+  transition: transform var(--dur-slow) var(--ease-out-expo), opacity var(--dur-slow) ease-out;
+}
+
+.location-approach.is-arrived .location-globe,
+.location-approach.is-arrived .location-caption {
+  opacity: 1;
+  transform: none;
+}
+
+.location-approach.is-arrived .location-caption {
+  transition-delay: 0.55s;
 }
 
 .location-globe svg {
@@ -1092,6 +1130,33 @@ body.cockpit-active .cockpit-dashboard-light {
 
 .location-coordinates {
   color: var(--fg-dim);
+}
+
+.location-hint {
+  font: 400 var(--mono-xs)/1.5 var(--font-mono);
+  color: var(--fg-dim);
+}
+
+.location-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 2.75rem;
+  font: 500 var(--mono-xs)/1.5 var(--font-mono);
+  color: var(--signal);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hairline-strong);
+  cursor: pointer;
+}
+
+.location-reset:hover {
+  color: var(--fg);
+}
+
+.location-hint[hidden],
+.location-reset[hidden] {
+  display: none;
 }
 
 .facts {

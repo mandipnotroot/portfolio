@@ -88,6 +88,26 @@ function bootstrap(): void {
   const disposeTerminal = initTerminal(reducedMotion);
   const disposeAutoScroll = initAutoScroll(reducedMotion);
 
+  const globe = document.querySelector<HTMLElement>(".location");
+  let disposeGlobe: () => void = () => {};
+  let globeObserver: IntersectionObserver | null = null;
+  if (globe) {
+    const loadGlobe = (): void => {
+      globeObserver?.disconnect();
+      import("./ui/Globe").then(({ initGlobe }) => {
+        if (!disposed) disposeGlobe = initGlobe(globe, reducedMotion);
+      });
+    };
+    if ("IntersectionObserver" in window) {
+      globeObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadGlobe();
+      }, { rootMargin: "300px" });
+      globeObserver.observe(globe);
+    } else {
+      loadGlobe();
+    }
+  }
+
   let disposeScene: () => void = () => {};
   let disposed = false;
   if (canvas && isWebGLAvailable()) {
@@ -112,6 +132,8 @@ function bootstrap(): void {
       disposeTopbar();
       disposeTerminal();
       disposeAutoScroll();
+      globeObserver?.disconnect();
+      disposeGlobe();
       disposeScene();
     }
   );
