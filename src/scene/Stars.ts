@@ -13,7 +13,6 @@ interface StarLayerConfig {
   radius: number;
   size: number;
   rotationSpeed: number;
-  driftSpeed: number;
   travelSpeed: number;
   opacity: number;
   /** Extra sprite length at full warp, as a multiple of the star's size. */
@@ -38,7 +37,7 @@ const VERTEX_SHADER = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(position.x, position.y, z, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float twinkle = 0.6 + 0.4 * sin(uTime * 0.6 + phase);
+    float twinkle = 0.94 + 0.06 * sin(uTime * 0.15 + phase);
     float depth = -mvPosition.z;
     vTwinkle = twinkle * smoothstep(1.0, 4.0, depth);
     vStretch = 1.0 + uStretch;
@@ -76,14 +75,12 @@ class StarLayer {
   private readonly material: ShaderMaterial;
   private readonly geometry: BufferGeometry;
   private readonly rotationSpeed: number;
-  private readonly driftSpeed: number;
   private readonly travelSpeed: number;
   private readonly maxStretch: number;
   private travel = 0;
 
   constructor(config: StarLayerConfig, color: Color) {
     this.rotationSpeed = config.rotationSpeed;
-    this.driftSpeed = config.driftSpeed;
     this.travelSpeed = config.travelSpeed;
     this.maxStretch = config.maxStretch;
 
@@ -149,11 +146,12 @@ class StarLayer {
   update(elapsed: number, delta: number, motionScale: number): void {
     this.material.uniforms.uTime.value = elapsed;
 
-    this.travel += delta * this.travelSpeed * motionScale;
+    // Distant stars are effectively fixed on this exhibit timescale. Only a
+    // cockpit boost or scroll gesture introduces cinematic parallax.
+    this.travel += delta * this.travelSpeed * Math.max(motionScale - 1, 0);
     this.material.uniforms.uTravel.value = this.travel;
 
-    this.points.rotation.y += this.rotationSpeed * delta * motionScale;
-    this.points.rotation.x = Math.sin(elapsed * this.driftSpeed) * 0.02 * motionScale;
+    this.points.rotation.y += this.rotationSpeed * delta * Math.max(motionScale - 1, 0);
   }
 
   dispose(): void {
@@ -179,43 +177,40 @@ export class Stars {
         config: {
           count: Math.floor(3600 * scale),
           radius: 90,
-          size: 1.1,
+          size: 0.42,
           rotationSpeed: 0.004,
-          driftSpeed: 0.02,
           travelSpeed: 1.1,
-          opacity: 0.55,
+          opacity: 0.35,
           maxStretch: 0.6 * stretchScale,
-          maxPointSize: isCompact ? 10 : 16
+          maxPointSize: isCompact ? 2 : 3
         },
-        color: new Color(0.6, 0.66, 0.85)
+        color: new Color(0.78, 0.81, 0.86)
       },
       {
         config: {
           count: Math.floor(1800 * scale),
           radius: 55,
-          size: 1.6,
+          size: 0.55,
           rotationSpeed: 0.008,
-          driftSpeed: 0.035,
           travelSpeed: 2.0,
-          opacity: 0.75,
+          opacity: 0.48,
           maxStretch: 1.4 * stretchScale,
-          maxPointSize: isCompact ? 14 : 24
+          maxPointSize: isCompact ? 3 : 4
         },
-        color: new Color(0.75, 0.8, 0.95)
+        color: new Color(0.86, 0.87, 0.89)
       },
       {
         config: {
           count: Math.floor(700 * scale),
           radius: 30,
-          size: 2.4,
+          size: 0.75,
           rotationSpeed: 0.014,
-          driftSpeed: 0.05,
           travelSpeed: 3.2,
-          opacity: 0.95,
+          opacity: 0.6,
           maxStretch: 2.2 * stretchScale,
-          maxPointSize: isCompact ? 20 : 32
+          maxPointSize: isCompact ? 4 : 5
         },
-        color: new Color(0.9, 0.93, 1.0)
+        color: new Color(0.98, 0.91, 0.82)
       }
     ];
 

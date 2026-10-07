@@ -1172,6 +1172,67 @@ body.cockpit-active .cockpit-dashboard-light {
   font-size: 1.15rem;
 }
 
+/* Astronomy field notes */
+
+.sky-notes {
+  position: relative;
+  z-index: 5;
+  padding: clamp(3.5rem, 8vw, 7rem) var(--gutter-right) clamp(4rem, 9vw, 8rem) var(--gutter-left);
+  background: rgb(var(--ink-rgb) / 0.96);
+  border-top: 1px solid var(--hairline);
+}
+
+.sky-notes-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 8vw, 8rem);
+}
+
+.sky-notes-index,
+.sky-notes-data {
+  font: 400 var(--mono-xs)/1.7 var(--font-mono);
+  color: var(--fg-dim);
+}
+
+.sky-notes h2 {
+  max-width: 8ch;
+  margin-top: 1.2rem;
+  font: 700 clamp(2.5rem, 6vw, 6rem)/0.98 var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.sky-notes-copy {
+  max-width: 34rem;
+  margin-top: 1.8rem;
+  line-height: 1.7;
+  color: var(--fg-dim);
+}
+
+.sky-notes-data > p:not(.sky-notes-method, .sky-notes-sources) {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--fg);
+}
+
+.sky-notes-data span {
+  text-align: right;
+  color: var(--fg-dim);
+}
+
+.sky-notes-method,
+.sky-notes-sources {
+  max-width: 48ch;
+  margin-top: 1.4rem;
+}
+
+.sky-notes-sources a {
+  color: var(--fg);
+  text-underline-offset: 0.25em;
+}
+
 /* Footer wordmark */
 
 .site-footer {
@@ -1327,6 +1388,14 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
 /* Small screens */
 
 @media (max-width: 767px) {
+  .sky-notes-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .sky-notes-data > p:not(.sky-notes-method, .sky-notes-sources) {
+    flex-wrap: wrap;
+  }
+
   :root {
     --topbar-h: calc(5.5rem + 1px);
     --mono-xs: 0.75rem;

@@ -55,7 +55,7 @@ export class Lighting {
     this.key = new DirectionalLight(0xdfe6ff, 2.4);
     this.key.position.copy(lightDirection).multiplyScalar(60);
 
-    this.rim = new PointLight(0x5a6fff, 6, 40, 2);
+    this.rim = new PointLight(0x798899, 1.2, 40, 2);
     this.rim.position.set(-6, -1.5, -3);
 
     this.ambient = new AmbientLight(0x10131f, 0.6);

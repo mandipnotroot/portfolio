@@ -1,16 +1,15 @@
 import {
   AdditiveBlending,
   BackSide,
-  DoubleSide,
   Group,
   Mesh,
   Object3D,
-  RingGeometry,
   ShaderMaterial,
   SphereGeometry,
   Vector3
 } from "three";
 import type { PlanetSurface } from "./PlanetSurface";
+import { axialSpeed, SOLAR_DATA } from "./SolarData";
 
 interface Palette {
   colorA: [number, number, number];
@@ -18,21 +17,11 @@ interface Palette {
   glow: [number, number, number];
 }
 
-const PALETTES: Palette[] = [
-  { colorA: [0.04, 0.07, 0.12], colorB: [0.5, 0.72, 0.95], glow: [0.5, 0.75, 1.0] },
-  { colorA: [0.08, 0.03, 0.02], colorB: [0.72, 0.4, 0.26], glow: [0.9, 0.48, 0.32] },
-  { colorA: [0.03, 0.06, 0.04], colorB: [0.42, 0.62, 0.4], glow: [0.55, 0.85, 0.55] },
-  { colorA: [0.08, 0.06, 0.02], colorB: [0.82, 0.68, 0.4], glow: [0.95, 0.8, 0.5] },
-  { colorA: [0.05, 0.02, 0.09], colorB: [0.52, 0.34, 0.74], glow: [0.65, 0.45, 0.95] },
-  { colorA: [0.04, 0.04, 0.05], colorB: [0.52, 0.56, 0.6], glow: [0.6, 0.65, 0.75] }
-];
-
-// The hero's focal planet: a cold, desaturated body that holds still in the
-// open space to the lower right of the hero name, clear of the lettering.
+// Earth as seen from space: dark ocean, muted land and a thin blue atmosphere.
 const FOCAL_PALETTE: Palette = {
-  colorA: [0.025, 0.035, 0.055],
-  colorB: [0.44, 0.52, 0.62],
-  glow: [0.46, 0.56, 0.72]
+  colorA: [0.018, 0.055, 0.115],
+  colorB: [0.27, 0.35, 0.30],
+  glow: [0.30, 0.46, 0.70]
 };
 const FOCAL_POSITION = { x: 7, y: -2.65, z: -6 };
 const FOCAL_RADIUS_WIDE = 1.5;
@@ -50,7 +39,7 @@ const CORE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vSurfacePosition;
 
   void main() {
-    vNormal = normalize(normalMatrix * normal);
+    vNormal = normalize(mat3(modelMatrix) * normal);
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
     vWorldPosition = worldPosition.xyz;
     vSurfacePosition = position;
@@ -116,52 +105,18 @@ const ATMOSPHERE_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-const RING_VERTEX_SHADER = /* glsl */ `
-  varying vec2 vUv;
-
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const RING_FRAGMENT_SHADER = /* glsl */ `
-  precision mediump float;
-
-  uniform vec3 uColor;
-  varying vec2 vUv;
-
-  void main() {
-    float radial = vUv.y;
-    float bands = 0.6 + 0.4 * sin(radial * 42.0);
-    float edgeFade = smoothstep(0.0, 0.12, radial) * smoothstep(1.0, 0.82, radial);
-    gl_FragColor = vec4(uColor, bands * edgeFade * 0.55);
-  }
-`;
-
-function randomRange(min: number, max: number): number {
-  return min + Math.random() * (max - min);
-}
-
 interface PlanetHandle {
   group: Group;
   coreMesh: Mesh;
   coreMaterial: ShaderMaterial;
   atmosphereMaterial: ShaderMaterial;
-  ringMaterial: ShaderMaterial | null;
   radius: number;
   offsetX: number;
   offsetY: number;
   baseZ: number;
-  wrapRange: number;
-  travelSpeed: number;
-  rotationSpeed: number;
-  ringTilt: number;
-  travel: number;
   hoverTarget: number;
   hoverCurrent: number;
   pulse: number;
-  fixed: boolean;
 }
 
 export class Planets {
@@ -170,38 +125,25 @@ export class Planets {
   private readonly planets: PlanetHandle[] = [];
   private readonly coreGeometry: SphereGeometry;
   private readonly atmosphereGeometry: SphereGeometry;
-  private readonly ringGeometry: RingGeometry;
   private readonly focal: PlanetHandle;
 
   constructor(isCompact: boolean, private readonly surface: PlanetSurface) {
     this.group = new Group();
 
     const segments = isCompact ? 24 : 40;
-    const count = isCompact ? 4 : 7;
-    const wrapRange = 130;
 
     this.coreGeometry = new SphereGeometry(1, segments, segments);
     this.atmosphereGeometry = new SphereGeometry(1.08, segments, segments);
-    this.ringGeometry = new RingGeometry(1.35, 2.15, isCompact ? 32 : 56);
-
-    for (let i = 0; i < count; i++) {
-      const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
-      this.createPlanet(palette, randomRange(0.9, 2.5), Math.random() < 0.35, wrapRange, false);
-    }
-
-    this.focal = this.createPlanet(FOCAL_PALETTE, FOCAL_RADIUS_WIDE, false, wrapRange, true);
+    this.focal = this.createPlanet(FOCAL_PALETTE, FOCAL_RADIUS_WIDE);
     this.focal.offsetX = FOCAL_POSITION.x;
     this.focal.offsetY = FOCAL_POSITION.y;
     this.focal.baseZ = FOCAL_POSITION.z;
-    this.focal.rotationSpeed = 0.02;
+    this.focal.group.rotation.z = SOLAR_DATA.earth.tiltDegrees * Math.PI / 180;
   }
 
   private createPlanet(
     palette: Palette,
-    radius: number,
-    hasRing: boolean,
-    wrapRange: number,
-    fixed: boolean
+    radius: number
   ): PlanetHandle {
     const coreMaterial = new ShaderMaterial({
       uniforms: {
@@ -209,7 +151,7 @@ export class Planets {
         uBaseColorA: { value: palette.colorA },
         uBaseColorB: { value: palette.colorB },
         uCameraPosition: { value: new Vector3() },
-        uSeed: { value: randomRange(0, 100) },
+        uSeed: { value: Math.random() * 100 },
         uSurface: { value: this.surface.texture },
         uHighlight: { value: 0 }
       },
@@ -233,30 +175,7 @@ export class Planets {
     planetGroup.scale.setScalar(radius);
     planetGroup.add(core, atmosphere);
 
-    let ringMaterial: ShaderMaterial | null = null;
-    const ringTilt = randomRange(-0.5, 0.5);
-
-    if (hasRing) {
-      ringMaterial = new ShaderMaterial({
-        uniforms: { uColor: { value: palette.colorB } },
-        vertexShader: RING_VERTEX_SHADER,
-        fragmentShader: RING_FRAGMENT_SHADER,
-        transparent: true,
-        depthWrite: false,
-        side: DoubleSide,
-        blending: AdditiveBlending
-      });
-      const ring = new Mesh(this.ringGeometry, ringMaterial);
-      ring.rotation.x = Math.PI / 2 + ringTilt;
-      planetGroup.add(ring);
-    }
-
-    const offsetX = randomRange(-16, 16);
-    const offsetY = randomRange(-9, 9);
-    const baseZ = randomRange(-wrapRange / 2, wrapRange / 2);
-
-    planetGroup.rotation.z = randomRange(0, Math.PI * 2);
-    planetGroup.position.set(offsetX, offsetY, baseZ);
+    planetGroup.position.set(FOCAL_POSITION.x, FOCAL_POSITION.y, FOCAL_POSITION.z);
 
     this.group.add(planetGroup);
 
@@ -265,20 +184,13 @@ export class Planets {
       coreMesh: core,
       coreMaterial,
       atmosphereMaterial,
-      ringMaterial,
       radius,
-      offsetX,
-      offsetY,
-      baseZ,
-      wrapRange,
-      travelSpeed: randomRange(1.4, 4.2),
-      rotationSpeed: randomRange(0.03, 0.12),
-      ringTilt,
-      travel: 0,
+      offsetX: FOCAL_POSITION.x,
+      offsetY: FOCAL_POSITION.y,
+      baseZ: FOCAL_POSITION.z,
       hoverTarget: 0,
       hoverCurrent: 0,
-      pulse: 0,
-      fixed
+      pulse: 0
     };
     this.planets.push(handle);
     return handle;
@@ -298,15 +210,8 @@ export class Planets {
     for (const planet of this.planets) {
       planet.coreMaterial.uniforms.uCameraPosition.value.copy(cameraPosition);
 
-      if (planet.fixed) {
-        planet.group.position.set(planet.offsetX, planet.offsetY, planet.baseZ);
-      } else {
-        planet.travel += delta * planet.travelSpeed * motionScale;
-        const z = ((((planet.baseZ - planet.travel) + planet.wrapRange / 2) % planet.wrapRange) + planet.wrapRange) % planet.wrapRange - planet.wrapRange / 2;
-        planet.group.position.set(planet.offsetX, planet.offsetY, z);
-      }
-
-      planet.group.rotation.y += planet.rotationSpeed * delta * motionScale;
+      planet.group.position.set(planet.offsetX, planet.offsetY, planet.baseZ);
+      planet.coreMesh.rotation.y += axialSpeed("earth") * delta * motionScale;
 
       planet.hoverCurrent += (planet.hoverTarget - planet.hoverCurrent) * hoverLerp;
       planet.pulse *= Math.exp(-3.2 * delta);
@@ -339,10 +244,8 @@ export class Planets {
     for (const planet of this.planets) {
       planet.coreMaterial.dispose();
       planet.atmosphereMaterial.dispose();
-      planet.ringMaterial?.dispose();
     }
     this.coreGeometry.dispose();
     this.atmosphereGeometry.dispose();
-    this.ringGeometry.dispose();
   }
 }

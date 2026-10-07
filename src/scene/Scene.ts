@@ -142,6 +142,7 @@ export class SpaceScene {
   private renderSuspended = false;
 
   private activeDestinationId: string | null = null;
+  private focusedDestinationId: string | null = null;
   private pendingDestinationId: string | null = null;
   private arrivalNotified = false;
   private onArrivalCallback: ((id: string) => void) | null = null;
@@ -401,6 +402,7 @@ export class SpaceScene {
 
   /** Turn the first person view toward a destination planet, or back to rest with null. */
   setSectionFocus(id: string | null): void {
+    this.focusedDestinationId = id;
     this.camera.setFocusTarget(id ? this.destinations.getPositionFor(id) : null);
     this.markInteraction();
   }
@@ -738,6 +740,17 @@ export class SpaceScene {
       this.camera.onOrbitDrag(this.pendingDragX, this.pendingDragY);
       this.pendingDragX = this.pendingDragY = 0;
     }
+    this.destinations.update(
+      elapsed, delta, this.motionScale, this.camera.instance.position,
+      this.activeDestinationId, this.camera.getLandingProgress()
+    );
+    if (this.focusedDestinationId) {
+      this.camera.setFocusTarget(this.destinations.getPositionFor(this.focusedDestinationId));
+    }
+    if (this.activeDestinationId) {
+      const target = this.destinations.getShipTargetFor(this.activeDestinationId);
+      if (target) this.spaceship.setLandingTarget(target);
+    }
     this.camera.update(delta, this.motionScale);
     const landingProgress = this.camera.getLandingProgress();
 
@@ -756,15 +769,6 @@ export class SpaceScene {
       this.motionScale * this.camera.getThrottleMultiplier() * (1 + this.warp * WARP_TRAVEL_BOOST);
     this.stars.update(elapsed, delta, worldMotionScale);
     this.planets.update(delta, worldMotionScale, this.camera.instance.position);
-    this.galaxy.update(elapsed, delta, worldMotionScale);
-    this.destinations.update(
-      elapsed,
-      delta,
-      this.motionScale,
-      this.camera.instance.position,
-      this.activeDestinationId,
-      landingProgress
-    );
     this.lighting.update(this.camera.instance.position);
     this.spaceship.setLandingProgress(landingProgress);
     this.spaceship.update(elapsed, delta, this.motionScale, this.camera.getOrbitAzimuth(), this.camera.getOrbitPolar());

@@ -22,7 +22,6 @@ function createFragmentShader(octaves: number): string {
 
     uniform vec3 uColorCore;
     uniform vec3 uColorArm;
-    uniform float uTime;
     varying vec2 vUv;
 
     float hash21(vec2 p) {
@@ -58,7 +57,7 @@ function createFragmentShader(octaves: number): string {
       float radius = length(centered) * 2.0;
       float angle = atan(centered.y, centered.x);
 
-      float spiral = sin(angle * 2.0 + radius * 6.0 - uTime * 0.015);
+      float spiral = sin(angle * 2.0 + radius * 6.0);
       float arms = smoothstep(0.1, 0.95, spiral);
 
       float grain = fbm2(centered * 5.0);
@@ -67,7 +66,7 @@ function createFragmentShader(octaves: number): string {
       float disc = smoothstep(1.0, 0.15, radius);
 
       vec3 color = mix(uColorArm, uColorCore, core);
-      float density = disc * (0.22 + 0.55 * arms) * (0.55 + 0.45 * grain);
+      float density = disc * (0.08 + 0.24 * arms) * (0.55 + 0.45 * grain);
 
       gl_FragColor = vec4(color, density);
     }
@@ -90,9 +89,8 @@ export class Galaxy {
     this.geometry = new CircleGeometry(48, segments);
     this.material = new ShaderMaterial({
       uniforms: {
-        uColorCore: { value: [0.78, 0.8, 0.96] },
-        uColorArm: { value: [0.14, 0.13, 0.28] },
-        uTime: { value: 0 }
+        uColorCore: { value: [0.48, 0.50, 0.53] },
+        uColorArm: { value: [0.12, 0.14, 0.18] }
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: createFragmentShader(octaves),
@@ -107,11 +105,6 @@ export class Galaxy {
     this.mesh.rotation.set(-1.15, 0.3, 0.4);
 
     this.group.add(this.mesh);
-  }
-
-  update(elapsed: number, delta: number, motionScale: number): void {
-    this.material.uniforms.uTime.value = elapsed;
-    this.mesh.rotation.z += delta * 0.006 * motionScale;
   }
 
   dispose(): void {

@@ -1,4 +1,4 @@
-const STOP_SELECTOR = ".hero, #about, #skills, .projects-head, .slab, .statement-section, #contact, .site-footer";
+const STOP_SELECTOR = ".hero, #about, #skills, .projects-head, .slab, .statement-section, #contact, #sky-notes, .site-footer";
 const WHEEL_THRESHOLD = 24;
 const WHEEL_QUIET_MS = 180;
 // Sections taller than the viewport are read in steps of this fraction.

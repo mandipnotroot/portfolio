@@ -2,61 +2,71 @@ import {
   AdditiveBlending,
   BackSide,
   CircleGeometry,
+  DoubleSide,
   Group,
   Mesh,
   Object3D,
+  RingGeometry,
   ShaderMaterial,
   SphereGeometry,
   Vector3
 } from "three";
 import type { PlanetSurface } from "./PlanetSurface";
+import { axialSpeed, displayRadius, ORBIT_DAYS_PER_SECOND, SOLAR_DATA, type SolarBody } from "./SolarData";
 
 export interface DestinationDef {
   id: string;
+  body: SolarBody;
   position: { x: number; y: number; z: number };
   radius: number;
   colorA: [number, number, number];
   colorB: [number, number, number];
   glow: [number, number, number];
   beacon: [number, number, number];
+  ring?: boolean;
 }
 
 export const DESTINATION_DEFS: DestinationDef[] = [
   {
     id: "about",
+    body: "mercury",
     position: { x: -9, y: -3.2, z: -21 },
-    radius: 1.05,
-    colorA: [0.03, 0.05, 0.09],
-    colorB: [0.5, 0.72, 0.95],
-    glow: [0.5, 0.75, 1.0],
-    beacon: [0.65, 0.82, 1.0]
+    radius: displayRadius("mercury"),
+    colorA: [0.09, 0.085, 0.08],
+    colorB: [0.47, 0.44, 0.40],
+    glow: [0.26, 0.25, 0.23],
+    beacon: [0.65, 0.68, 0.72]
   },
   {
     id: "skills",
+    body: "venus",
     position: { x: -9.5, y: 3.4, z: -25 },
-    radius: 1.1,
-    colorA: [0.08, 0.03, 0.02],
-    colorB: [0.72, 0.4, 0.26],
-    glow: [0.9, 0.48, 0.32],
-    beacon: [1.0, 0.65, 0.42]
+    radius: displayRadius("venus"),
+    colorA: [0.24, 0.20, 0.14],
+    colorB: [0.77, 0.67, 0.52],
+    glow: [0.48, 0.40, 0.29],
+    beacon: [0.79, 0.73, 0.63]
   },
   {
     id: "projects",
+    body: "mars",
     position: { x: 9, y: -3, z: -23 },
-    radius: 1.0,
-    colorA: [0.03, 0.06, 0.04],
-    colorB: [0.42, 0.62, 0.4],
-    glow: [0.55, 0.85, 0.55],
-    beacon: [0.6, 0.9, 0.62]
+    radius: displayRadius("mars"),
+    colorA: [0.15, 0.065, 0.04],
+    colorB: [0.63, 0.31, 0.19],
+    glow: [0.42, 0.21, 0.15],
+    beacon: [0.80, 0.57, 0.46]
   },
   {
     id: "contact",
+    body: "saturn",
     position: { x: 9.5, y: 3.2, z: -27 },
-    radius: 1.1,
-    colorA: [0.05, 0.02, 0.09],
-    colorB: [0.52, 0.34, 0.74],
-    glow: [0.65, 0.45, 0.95],
-    beacon: [0.78, 0.6, 1.0]
+    radius: displayRadius("saturn"),
+    colorA: [0.20, 0.18, 0.14],
+    colorB: [0.70, 0.62, 0.48],
+    glow: [0.40, 0.36, 0.28],
+    beacon: [0.78, 0.74, 0.67],
+    ring: true
   }
 ];
 
@@ -92,7 +102,7 @@ const CORE_VERTEX_SHADER = /* glsl */ `
   varying vec3 vSurfacePosition;
 
   void main() {
-    vNormal = normalize(normalMatrix * normal);
+    vNormal = normalize(mat3(modelMatrix) * normal);
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
     vWorldPosition = worldPosition.xyz;
     vSurfacePosition = position;
@@ -109,6 +119,7 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
     uniform vec3 uCameraPosition;
     uniform highp sampler3D uSurface;
     uniform float uSeed;
+    uniform float uBands;
 
     varying vec3 vNormal;
     varying vec3 vWorldPosition;
@@ -122,6 +133,8 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
       float terminator = smoothstep(0.0, 0.55, diffuse);
 
       float grain = texture(uSurface, vSurfacePosition * 0.45 + vec3(uSeed)).r;
+      float bands = sin(vSurfacePosition.y * 20.0 + grain * 3.0);
+      grain = mix(grain, 0.5 + bands * 0.24, uBands);
       vec3 surface = mix(uBaseColorA, uBaseColorB, grain);
 
       float fresnel = pow(1.0 - max(dot(normal, viewDirection), 0.0), 2.5);
@@ -190,6 +203,9 @@ interface DestinationInstance {
   beaconMaterial: ShaderMaterial;
   beaconMesh: Mesh;
   position: Vector3;
+  anchor: Vector3;
+  body: SolarBody;
+  orbitPhase: number;
   shipTarget: Vector3;
   radius: number;
   arrival: number;
@@ -205,6 +221,8 @@ export class Destinations {
   private readonly coreGeometry: SphereGeometry;
   private readonly atmosphereGeometry: SphereGeometry;
   private readonly beaconGeometry: CircleGeometry;
+  private readonly ringGeometry: RingGeometry;
+  private readonly ringMaterial: ShaderMaterial;
 
   constructor(isCompact: boolean, defs: DestinationDef[], surface: PlanetSurface) {
     this.group = new Group();
@@ -214,6 +232,31 @@ export class Destinations {
     this.coreGeometry = new SphereGeometry(1, segments, segments);
     this.atmosphereGeometry = new SphereGeometry(1.07, segments, segments);
     this.beaconGeometry = new CircleGeometry(0.4, isCompact ? 24 : 32);
+    this.ringGeometry = new RingGeometry(1.25, 2.25, isCompact ? 40 : 64);
+    this.ringMaterial = new ShaderMaterial({
+      uniforms: { uColor: { value: [0.58, 0.52, 0.42] } },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = vec2(length(position.xy) - 1.25, 0.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision mediump float;
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        void main() {
+          float band = 0.5 + 0.25 * sin(vUv.x * 46.0);
+          float gap = 1.0 - 0.75 * smoothstep(0.47, 0.49, vUv.x) * (1.0 - smoothstep(0.54, 0.56, vUv.x));
+          float edge = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.85, 1.0, vUv.x));
+          gl_FragColor = vec4(uColor, band * gap * edge);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide
+    });
 
     for (const def of defs) {
       const coreMaterial = new ShaderMaterial({
@@ -223,7 +266,8 @@ export class Destinations {
           uBaseColorB: { value: def.colorB },
           uCameraPosition: { value: new Vector3() },
           uSurface: { value: surface.texture },
-          uSeed: { value: Math.random() }
+          uSeed: { value: Math.random() },
+          uBands: { value: def.body === "saturn" ? 1 : def.body === "venus" ? 0.25 : 0 }
         },
         vertexShader: CORE_VERTEX_SHADER,
         fragmentShader: CORE_FRAGMENT_SHADER
@@ -240,6 +284,7 @@ export class Destinations {
         blending: AdditiveBlending
       });
       const atmosphere = new Mesh(this.atmosphereGeometry, atmosphereMaterial);
+      atmosphere.visible = def.body !== "mercury";
 
       const beaconMaterial = new ShaderMaterial({
         uniforms: {
@@ -261,6 +306,19 @@ export class Destinations {
       const instanceGroup = new Group();
       instanceGroup.scale.setScalar(def.radius);
       instanceGroup.add(core, atmosphere, beacon);
+      if (def.ring) {
+        // Stage the viewing angle so the equatorial ring is visible from the
+        // page camera; the axial tilt is retained relative to that stage.
+        instanceGroup.rotation.x = 0.8;
+        instanceGroup.rotation.z = SOLAR_DATA[def.body].tiltDegrees * Math.PI / 180;
+      } else {
+        core.rotation.z = SOLAR_DATA[def.body].tiltDegrees * Math.PI / 180;
+      }
+      if (def.ring) {
+        const ring = new Mesh(this.ringGeometry, this.ringMaterial);
+        ring.rotation.x = Math.PI / 2;
+        instanceGroup.add(ring);
+      }
       instanceGroup.position.set(def.position.x, def.position.y, def.position.z);
 
       this.group.add(instanceGroup);
@@ -269,6 +327,7 @@ export class Destinations {
 
       this.instances.push({
         id: def.id,
+        body: def.body,
         group: instanceGroup,
         coreMesh: core,
         coreMaterial,
@@ -276,6 +335,8 @@ export class Destinations {
         beaconMaterial,
         beaconMesh: beacon,
         position: new Vector3(def.position.x, def.position.y, def.position.z),
+        anchor: new Vector3(def.position.x, def.position.y, def.position.z),
+        orbitPhase: [0.6, 2.1, 3.8, 5.2][this.instances.length],
         shipTarget: new Vector3(
           def.position.x + shipOffset.x,
           def.position.y + shipOffset.y,
@@ -315,7 +376,29 @@ export class Destinations {
 
       const highlight = Math.min(instance.hoverCurrent * 0.8 + instance.pulse, 1.4);
       instance.group.scale.setScalar(instance.radius * (1 + highlight * 0.05));
-      instance.group.rotation.y += 0.03 * delta * motionScale;
+      instance.coreMesh.rotation.y += axialSpeed(instance.body) * delta * motionScale;
+      // A small elliptical path around each editorial anchor expresses the
+      // relative orbital period and eccentricity. These are not heliocentric
+      // positions: the Sun and distances are intentionally not to scale.
+      instance.orbitPhase = (instance.orbitPhase + 2 * Math.PI * ORBIT_DAYS_PER_SECOND * delta * motionScale /
+        SOLAR_DATA[instance.body].yearDays) % (2 * Math.PI);
+      const eccentricity = SOLAR_DATA[instance.body].eccentricity;
+      // Solve M = E - e sin(E) using a fixed number of Newton steps. The
+      // eccentricity is measured; the small path around the anchor is not.
+      let anomaly = instance.orbitPhase;
+      for (let i = 0; i < 4; i++) {
+        anomaly -= (anomaly - eccentricity * Math.sin(anomaly) - instance.orbitPhase) /
+          (1 - eccentricity * Math.cos(anomaly));
+      }
+      instance.position.set(
+        instance.anchor.x + 0.55 * (Math.cos(anomaly) - eccentricity),
+        instance.anchor.y + 0.28 * Math.sin(anomaly) * Math.sqrt(1 - eccentricity * eccentricity),
+        instance.anchor.z
+      );
+      instance.group.position.copy(instance.position);
+      instance.shipTarget.set(instance.position.x,
+        instance.position.y + instance.radius * (1 + SHIP_CLEARANCE_BASELINE / RADIUS_BASELINE),
+        instance.position.z + instance.radius * SHIP_FORWARD_BASELINE / RADIUS_BASELINE);
     }
   }
 
@@ -362,5 +445,7 @@ export class Destinations {
     this.coreGeometry.dispose();
     this.atmosphereGeometry.dispose();
     this.beaconGeometry.dispose();
+    this.ringGeometry.dispose();
+    this.ringMaterial.dispose();
   }
 }
