@@ -1061,25 +1061,25 @@ body.cockpit-active .cockpit-dashboard-light {
 }
 
 .globe-orbit {
-  stroke-opacity: 0.14;
-  stroke-dasharray: 2 7;
+  stroke-opacity: 0.12;
+  stroke-dasharray: 1 9;
 }
 
 .globe-edge {
-  stroke-opacity: 0.45;
+  stroke-opacity: 0.38;
+  stroke-width: 1.2;
 }
 
 .globe-grid {
-  stroke-opacity: 0.16;
-  stroke-width: 0.8;
+  stroke-opacity: 0.09;
+  stroke-width: 0.7;
 }
 
 .globe-land {
-  fill: #829dac;
-  fill-opacity: 0.58;
-  stroke: #aec5ce;
-  stroke-opacity: 0.3;
-  stroke-width: 1;
+  fill: url(#globe-terrain);
+  stroke: #b6c6c7;
+  stroke-opacity: 0.18;
+  stroke-width: 0.6;
   stroke-linejoin: round;
 }
 
