@@ -10,8 +10,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshPhongMaterial,
-  SphereGeometry,
-  Vector3
+  SphereGeometry
 } from "three";
 
 const FADE_LERP_FACTOR = 4.5;
@@ -57,8 +56,6 @@ export class Spaceship {
   private targetOpacity = 0;
   private currentOpacity = 0;
   private reducedMotion = false;
-  private landingTarget = new Vector3(CRUISE_POSITION.x, CRUISE_POSITION.y, CRUISE_POSITION.z);
-  private landingProgress = 0;
   private bankCurrent = 0;
   private pitchCurrent = 0;
 
@@ -215,14 +212,6 @@ export class Spaceship {
     this.reducedMotion = reducedMotion;
   }
 
-  setLandingTarget(target: Vector3): void {
-    this.landingTarget.copy(target);
-  }
-
-  setLandingProgress(progress: number): void {
-    this.landingProgress = progress;
-  }
-
   setTargetVisible(visible: boolean): void {
     this.targetOpacity = visible ? 1 : 0;
     if (visible) {
@@ -250,33 +239,25 @@ export class Spaceship {
     }
     this.cockpitMaterial.opacity = this.currentOpacity * 0.92;
 
-    const landing = this.landingProgress;
-    const settle = 1 - landing;
-
-    const flicker = Math.max(motionScale, 0.25) * (1 - landing * 0.6);
+    const flicker = Math.max(motionScale, 0.25);
     const glow = (0.5 + 0.3 * Math.sin(elapsed * 7.0) * flicker) * this.currentOpacity;
     this.engineGlowMaterial.opacity = glow;
     this.engineCoreMaterial.opacity = Math.min(glow * 1.6, this.currentOpacity);
 
-    const baseX = CRUISE_POSITION.x + (this.landingTarget.x - CRUISE_POSITION.x) * landing;
-    const baseY = CRUISE_POSITION.y + (this.landingTarget.y - CRUISE_POSITION.y) * landing;
-    const baseZ = CRUISE_POSITION.z + (this.landingTarget.z - CRUISE_POSITION.z) * landing;
-
     this.group.position.set(
-      baseX,
-      baseY + Math.sin(elapsed * 0.6) * 0.06 * motionScale * settle,
-      baseZ
+      CRUISE_POSITION.x,
+      CRUISE_POSITION.y + Math.sin(elapsed * 0.6) * 0.06 * motionScale,
+      CRUISE_POSITION.z
     );
 
     const bankLerp = this.reducedMotion ? 1 : 1 - Math.exp(-BANK_LERP_FACTOR * delta);
-    const bankTarget = -orbitAzimuth * BANK_FROM_AZIMUTH * settle;
-    const pitchTarget = orbitPolar * PITCH_FROM_POLAR * settle;
+    const bankTarget = -orbitAzimuth * BANK_FROM_AZIMUTH;
+    const pitchTarget = orbitPolar * PITCH_FROM_POLAR;
     this.bankCurrent += (bankTarget - this.bankCurrent) * bankLerp;
     this.pitchCurrent += (pitchTarget - this.pitchCurrent) * bankLerp;
 
-    const dive = -Math.sin(landing * Math.PI) * 0.3;
-    this.group.rotation.x = dive + this.pitchCurrent + Math.sin(elapsed * 0.35) * 0.015 * motionScale * settle;
-    this.group.rotation.z = this.bankCurrent + Math.sin(elapsed * 0.4) * 0.03 * motionScale * settle;
+    this.group.rotation.x = this.pitchCurrent + Math.sin(elapsed * 0.35) * 0.015 * motionScale;
+    this.group.rotation.z = this.bankCurrent + Math.sin(elapsed * 0.4) * 0.03 * motionScale;
   }
 
   dispose(): void {

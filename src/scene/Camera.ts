@@ -5,7 +5,6 @@ export type ViewMode = "fpp" | "tpp" | "cockpit";
 const OFFSET_LERP_FACTOR = 2.4;
 const BLEND_LERP_FACTOR = 1.6;
 const ORBIT_LERP_FACTOR = 5.5;
-const LANDING_LERP_FACTOR = 1.1;
 // Deliberately slower than the pointer offset so a section change reads as a
 // heavy drift of the whole view rather than a twitch.
 const NUDGE_LERP_FACTOR = 0.9;
@@ -30,7 +29,6 @@ const TPP_RADIUS = 6.5;
 // the visitor can still drag back to a straight tail view if they want it.
 const DEFAULT_TPP_AZIMUTH = 0.34;
 const DEFAULT_TPP_POLAR = 0.1;
-const DEFAULT_LANDING_CAMERA_OFFSET = { x: 2.2, y: 3.6, z: 7.2 };
 
 // Cockpit mode sits the camera at the pilot's eye point, just behind the
 // canopy, and looks around using yaw/pitch instead of orbiting a pivot.
@@ -77,11 +75,6 @@ export class Camera {
   private keyYawInput = 0;
   private throttleInput = 0;
   private throttleMultiplier = 1;
-
-  private landingTarget = { x: 0, y: 0, z: 0 };
-  private landingCameraOffset = DEFAULT_LANDING_CAMERA_OFFSET;
-  private landingProgress = 0;
-  private landingProgressTarget = 0;
 
   private readonly pointer = new Vector2(0, 0);
   private readonly targetOffset = new Vector2(0, 0);
@@ -135,22 +128,6 @@ export class Camera {
       this.orbitAzimuth = this.orbitAzimuthTarget;
       this.orbitPolar = this.orbitPolarTarget;
     }
-  }
-
-  setLandingTarget(target: { x: number; y: number; z: number }): void {
-    this.landingTarget = target;
-  }
-
-  setLandingCameraOffset(offset: { x: number; y: number; z: number }): void {
-    this.landingCameraOffset = offset;
-  }
-
-  setLandingActive(active: boolean): void {
-    this.landingProgressTarget = active ? 1 : 0;
-  }
-
-  getLandingProgress(): number {
-    return this.landingProgress;
   }
 
   getOrbitAzimuth(): number {
@@ -261,9 +238,6 @@ export class Camera {
     const throttleTarget = 1 + throttleDirection * throttleGain * motionScale;
     const throttleLerp = this.reducedMotion ? 1 : 1 - Math.exp(-THROTTLE_LERP_FACTOR * delta);
     this.throttleMultiplier += (throttleTarget - this.throttleMultiplier) * throttleLerp;
-    const landingLerp = this.reducedMotion ? 1 : 1 - Math.exp(-LANDING_LERP_FACTOR * delta);
-    this.landingProgress += (this.landingProgressTarget - this.landingProgress) * landingLerp;
-
     const restX = FPP_BASE.x + this.currentOffset.x + this.nudge.x * motionScale;
     const restY = FPP_BASE.y + this.currentOffset.y + this.nudge.y * motionScale - this.scrollOffset * 0.6 * motionScale;
     const restZ = FPP_BASE.z + this.scrollOffset * 0.8 * motionScale;
@@ -296,16 +270,7 @@ export class Camera {
     const flightY = fppY + (shipY - fppY) * modeBlend;
     const flightZ = fppZ + (shipZ - fppZ) * modeBlend;
 
-    const landingCamX = this.landingTarget.x + this.landingCameraOffset.x;
-    const landingCamY = this.landingTarget.y + this.landingCameraOffset.y;
-    const landingCamZ = this.landingTarget.z + this.landingCameraOffset.z;
-
-    const landing = this.landingProgress;
-    this.instance.position.set(
-      flightX + (landingCamX - flightX) * landing,
-      flightY + (landingCamY - flightY) * landing,
-      flightZ + (landingCamZ - flightZ) * landing
-    );
+    this.instance.position.set(flightX, flightY, flightZ);
 
     // The ship's nose rests on -Z, so yaw/pitch of zero looks straight ahead.
     const cosPitch = Math.cos(this.cockpitPitch);
@@ -321,14 +286,10 @@ export class Camera {
     const flightLookAtY = fppLookY + (shipLookAtY - fppLookY) * modeBlend;
     const flightLookAtZ = fppLookZ + (shipLookAtZ - fppLookZ) * modeBlend;
 
-    this.instance.lookAt(
-      flightLookAtX + (this.landingTarget.x - flightLookAtX) * landing,
-      flightLookAtY + (this.landingTarget.y - flightLookAtY) * landing,
-      flightLookAtZ + (this.landingTarget.z - flightLookAtZ) * landing
-    );
+    this.instance.lookAt(flightLookAtX, flightLookAtY, flightLookAtZ);
 
     if (this.cockpitRoll !== 0) {
-      this.instance.rotateZ(this.cockpitRoll * (1 - landing));
+      this.instance.rotateZ(this.cockpitRoll);
     }
   }
 }

@@ -1,11 +1,26 @@
-/* Latin subset only. The @fontsource package also ships latin-ext, which is
-   intentionally not referenced so it never lands in the build. */
+/* Only the used latin weights and woff2 files are bundled. */
 @font-face {
   font-family: "Radio Canada Big";
   font-style: normal;
   font-display: swap;
   font-weight: 400 700;
   src: url("@fontsource-variable/radio-canada-big/files/radio-canada-big-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2") format("woff2");
 }
 
 :root {
@@ -1936,7 +1951,7 @@ body.js-reveal .reveal-lines.is-visible .line-inner {
   }
 
   .hero {
-    min-height: max(100svh, 34rem);
+    min-height: max(100svh, 29rem);
     background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.7), transparent 75%);
   }
 

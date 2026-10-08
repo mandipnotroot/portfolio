@@ -1,6 +1,6 @@
 import { Color, FogExp2, Mesh, Object3D, Raycaster, Scene as ThreeScene, Sphere, Timer, Vector2, Vector3, WebGLRenderer } from "three";
 import { Camera, ViewMode } from "./Camera";
-import { DESTINATION_DEFS, Destinations, getLandingCameraOffset } from "./Destinations";
+import { DESTINATION_DEFS, Destinations } from "./Destinations";
 import { Galaxy } from "./Galaxy";
 import { Lighting } from "./Lighting";
 import { Planets } from "./Planets";
@@ -14,8 +14,6 @@ const MAX_PIXEL_RATIO_MOBILE = 1;
 const MAX_PIXELS_DESKTOP = 1_500_000;
 const MAX_PIXELS_MOBILE = 600_000;
 const COMPACT_WIDTH_THRESHOLD = 768;
-const ARRIVAL_THRESHOLD = 0.94;
-const RETREAT_REARM_THRESHOLD = 0.05;
 
 // Frame pacing: never above 60 fps (high refresh displays would otherwise
 // render 120 to 144 frames a second of slow drifting space), and 30 fps once
@@ -139,13 +137,7 @@ export class SpaceScene {
   private buttonYaw = 0;
   private buttonThrottle = 0;
 
-  private renderSuspended = false;
-
-  private activeDestinationId: string | null = null;
   private focusedDestinationId: string | null = null;
-  private pendingDestinationId: string | null = null;
-  private arrivalNotified = false;
-  private onArrivalCallback: ((id: string) => void) | null = null;
   private onDestinationSelectCallback: ((id: string) => void) | null = null;
 
   private readonly onResize = (): void => {
@@ -265,7 +257,7 @@ export class SpaceScene {
         cancelAnimationFrame(this.frameId);
         this.frameId = null;
       }
-    } else if (!this.isDisposed && !this.renderSuspended && this.frameId === null) {
+    } else if (!this.isDisposed && this.frameId === null) {
       this.start();
     }
   };
@@ -325,7 +317,6 @@ export class SpaceScene {
     this.viewMode = mode;
     this.camera.setViewMode(mode);
     this.spaceship.setTargetVisible(mode === "tpp");
-    this.canvas.style.touchAction = "pan-y pinch-zoom";
     if (mode === "fpp") {
       this.isDragging = false;
       this.dragPointerId = null;
@@ -407,57 +398,8 @@ export class SpaceScene {
     this.markInteraction();
   }
 
-  getViewMode(): ViewMode {
-    return this.viewMode;
-  }
-
-  getActiveSection(): string | null {
-    return this.activeDestinationId;
-  }
-
-  onArrival(callback: (id: string) => void): void {
-    this.onArrivalCallback = callback;
-  }
-
   onDestinationSelect(callback: (id: string) => void): void {
     this.onDestinationSelectCallback = callback;
-  }
-
-  flyToSection(id: string): void {
-    if (this.activeDestinationId === id) {
-      return;
-    }
-    const stillMoving = this.camera.getLandingProgress() > 0.001;
-    if (this.activeDestinationId !== null || stillMoving) {
-      this.pendingDestinationId = id;
-      this.camera.setLandingActive(false);
-      this.activeDestinationId = null;
-      this.arrivalNotified = false;
-      return;
-    }
-    this.armDestination(id);
-  }
-
-  returnToCruise(): void {
-    this.pendingDestinationId = null;
-    this.camera.setLandingActive(false);
-    this.activeDestinationId = null;
-    this.arrivalNotified = false;
-  }
-
-  private armDestination(id: string): void {
-    const position = this.destinations.getPositionFor(id);
-    const shipTarget = this.destinations.getShipTargetFor(id);
-    const radius = this.destinations.getRadiusFor(id);
-    if (!position || !shipTarget || radius === null) {
-      return;
-    }
-    this.camera.setLandingTarget(position);
-    this.camera.setLandingCameraOffset(getLandingCameraOffset(radius));
-    this.spaceship.setLandingTarget(shipTarget);
-    this.camera.setLandingActive(true);
-    this.activeDestinationId = id;
-    this.arrivalNotified = false;
   }
 
   private bindEvents(): void {
@@ -667,7 +609,7 @@ export class SpaceScene {
   }
 
   start(): void {
-    if (this.isDisposed || this.frameId !== null || document.hidden || this.renderSuspended) {
+    if (this.isDisposed || this.frameId !== null || document.hidden) {
       return;
     }
     this.timer.reset();
@@ -676,27 +618,6 @@ export class SpaceScene {
     this.smoothedFrameTime = 0;
     this.lastTickScrollY = this.scrollY;
     this.frameId = requestAnimationFrame(this.tick);
-  }
-
-  suspendRendering(): void {
-    if (this.renderSuspended) {
-      return;
-    }
-    this.renderSuspended = true;
-    if (this.frameId !== null) {
-      cancelAnimationFrame(this.frameId);
-      this.frameId = null;
-    }
-  }
-
-  resumeRendering(): void {
-    if (!this.renderSuspended) {
-      return;
-    }
-    this.renderSuspended = false;
-    if (!this.isDisposed && !document.hidden && this.frameId === null) {
-      this.start();
-    }
   }
 
   private readonly tick = (timestamp: number): void => {
@@ -740,29 +661,11 @@ export class SpaceScene {
       this.camera.onOrbitDrag(this.pendingDragX, this.pendingDragY);
       this.pendingDragX = this.pendingDragY = 0;
     }
-    this.destinations.update(
-      elapsed, delta, this.motionScale, this.camera.instance.position,
-      this.activeDestinationId, this.camera.getLandingProgress()
-    );
+    this.destinations.update(delta, this.motionScale, this.camera.instance.position);
     if (this.focusedDestinationId) {
       this.camera.setFocusTarget(this.destinations.getPositionFor(this.focusedDestinationId));
     }
-    if (this.activeDestinationId) {
-      const target = this.destinations.getShipTargetFor(this.activeDestinationId);
-      if (target) this.spaceship.setLandingTarget(target);
-    }
     this.camera.update(delta, this.motionScale);
-    const landingProgress = this.camera.getLandingProgress();
-
-    if (this.pendingDestinationId !== null && landingProgress <= RETREAT_REARM_THRESHOLD) {
-      const next = this.pendingDestinationId;
-      this.pendingDestinationId = null;
-      this.armDestination(next);
-    }
-    if (this.activeDestinationId !== null && !this.arrivalNotified && landingProgress >= ARRIVAL_THRESHOLD) {
-      this.arrivalNotified = true;
-      this.onArrivalCallback?.(this.activeDestinationId);
-    }
 
     this.updateWarp(delta);
     const worldMotionScale =
@@ -770,7 +673,6 @@ export class SpaceScene {
     this.stars.update(elapsed, delta, worldMotionScale);
     this.planets.update(delta, worldMotionScale, this.camera.instance.position);
     this.lighting.update(this.camera.instance.position);
-    this.spaceship.setLandingProgress(landingProgress);
     this.spaceship.update(elapsed, delta, this.motionScale, this.camera.getOrbitAzimuth(), this.camera.getOrbitPolar());
 
     this.renderer.render(this.scene, this.camera.instance);
@@ -783,7 +685,7 @@ export class SpaceScene {
     }
 
     this.frameId = null;
-    if (!this.renderSuspended && !(this.reducedMotion && idle)) {
+    if (!(this.reducedMotion && idle)) {
       this.frameId = requestAnimationFrame(this.tick);
     }
   };
