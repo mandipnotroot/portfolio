@@ -44,7 +44,7 @@ The CV shown to visitors is served from:
 public/cv.pdf
 ```
 
-Replace this file with the actual CV before deploying. It is served at `/cv.pdf` in the production build and is linked directly from the download action on the page.
+Replace this file with the actual CV before deploying. It is served next to `index.html` in the production build (at `/portfolio/cv.pdf` on GitHub Pages) and is linked directly from the download action on the page.
 
 ## Content
 
@@ -89,22 +89,12 @@ Display and body type use Radio Canada Big and small metadata uses JetBrains Mon
 
 ## Deployment
 
-The `dist/` directory produced by `npm run build` is fully self contained and can be deployed to any static hosting provider, including but not limited to Cloudflare Pages, Netlify, Vercel, GitHub Pages, or a generic static web server. No backend, database, API, or runtime server is required. No environment variables are required at build or run time.
+The site is deployed to GitHub Pages by the workflow at `.github/workflows/deploy.yml`, which runs on `ubuntu-latest` (GitHub hosted runners, not a self hosted runner) on every push to `main` and can also be started manually with `workflow_dispatch`. It checks out the repository, sets up Node 24, runs `npm ci` and `npm run build`, uploads `dist/` with `actions/upload-pages-artifact`, and publishes it with `actions/deploy-pages`. No secrets, tokens, or hosting provider credentials are used; the workflow only needs the `pages: write` and `id-token: write` permissions it declares.
 
-### Docker
+GitHub Pages must be enabled for the repository with the workflow build type (Settings, Pages, Source: GitHub Actions). The published site is then available at `https://mandipnotroot.github.io/portfolio/`. Because a project site is served from the `/portfolio/` subpath rather than the domain root, `vite.config.ts` derives the asset base from `GITHUB_REPOSITORY` during GitHub Actions builds (local development and preview still serve from `/`).
 
-A `Dockerfile` and `docker-compose.yml` are included for self hosting on any machine with Docker. They build the site and serve the static `dist/` output with nginx; nothing in the image is tied to a specific hosting provider.
-
-```bash
-docker compose up -d --build
-```
-
-The site is then available at `http://localhost:8000`. Stop it with:
-
-```bash
-docker compose down
-```
+The `dist/` directory produced by `npm run build` is fully self contained. No backend, database, API, or runtime server is required. No environment variables are required at build or run time, apart from the ones GitHub Actions provides itself.
 
 ## CI
 
-The workflow at `.github/workflows/ci.yml` installs dependencies, type checks the project, runs a production build, and verifies that the build output exists. This validation is independent of any hosting provider: deployment is handled separately by whichever static host is used.
+The workflow at `.github/workflows/ci.yml` runs on `ubuntu-latest` (GitHub hosted runners) on every push and pull request. It installs dependencies, type checks the project, runs a production build, and verifies that the build output exists. It only validates the build: publishing is handled separately by `.github/workflows/deploy.yml`.

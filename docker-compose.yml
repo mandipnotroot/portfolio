@@ -1,6 +1,0 @@
-services:
-  portfolio:
-    build: .
-    ports:
-      - "0.0.0.0:8000:80"
-    restart: unless-stopped

@@ -119,19 +119,19 @@ Rules: it must stay invisible to casual visitors and never interfere with the co
 
 ## Static Hosting
 
-* The application must remain fully static and must not depend on any particular hosting provider.
-* Do not add configuration files, redirect rules, or deployment scripts specific to a single host (for example Cloudflare, Netlify, Vercel, or GitHub Pages).
-* The generated `dist/` directory must be deployable as is to any static file host.
+* The application must remain fully static: content stays as static markup, and no backend, database, API route, or runtime server is introduced for hosting.
+* GitHub Pages is the chosen host. Deployment uses the official GitHub Actions Pages actions (`configure-pages`, `upload-pages-artifact`, `deploy-pages`) with the workflow build type, and nothing else hosting specific (no redirect rules, no provider configuration files, no custom deploy scripts).
+* The generated `dist/` directory must remain a fully self contained static site. In GitHub Actions, `vite.config.ts` derives the asset base from `GITHUB_REPOSITORY` so the project site works from the `/<repository>/` subpath; local development and preview keep serving from `/`.
 
 ## CI/CD
 
-* `.github/workflows/ci.yml` is for build and type validation only. It installs dependencies, type checks, builds, and verifies the output of `dist/`. Never add deployment steps, third party hosting provider credentials, or hosting specific environment variables to this file.
-* `.github/workflows/deploy.yml` may run continuous deployment to infrastructure the project owner directly controls (a self-hosted GitHub Actions runner building and running the Docker Compose stack in place). This is self-hosting, not coupling to a third party hosting provider, and must stay in its own workflow file, triggered independently of `ci.yml`.
-* Do not add credentials, API tokens, or deployment steps for any third party SaaS hosting provider (Cloudflare, Netlify, Vercel, GitHub Pages, or similar) to any workflow.
+* `.github/workflows/ci.yml` is for build and type validation only. It runs on `ubuntu-latest` (GitHub hosted runners, never a self hosted runner), installs dependencies, type checks, builds, and verifies the output of `dist/`. Never add deployment steps, credentials, or hosting specific environment variables to this file.
+* `.github/workflows/deploy.yml` deploys to GitHub Pages. It runs on `ubuntu-latest`, is triggered by pushes to `main` and by `workflow_dispatch`, stays in its own workflow file triggered independently of `ci.yml`, and declares only the permissions it needs (`contents: read`, `pages: write`, `id-token: write`). Do not add secrets, API tokens, or deployment steps for any other hosting provider (Cloudflare, Netlify, Vercel, or similar) to any workflow.
+* Do not reintroduce self hosted runners or a Docker based deploy (`Dockerfile`, `docker-compose.yml`) for this site; GitHub Actions on GitHub hosted runners publishing to GitHub Pages is the deployment path.
 
 ## Asset Guidelines
 
-* The CV file lives at `public/cv.pdf` and is served at `/cv.pdf` in production. Replace this file with the real CV when available.
+* The CV file lives at `public/cv.pdf` and is served next to `index.html` in production (at `/portfolio/cv.pdf` on the GitHub Pages project site). Replace this file with the real CV when available.
 * The name, tagline, about text, skills list, project entries, and contact links in `index.html` are placeholder content meant to be replaced with the site owner's real information. Do not fabricate specific biographical claims, credentials, achievements, or project details on their behalf; leave clearly marked placeholder text until the real content is supplied.
 * Use only open-source fonts (SIL OFL or similar), self-hosted through @fontsource packages. Never load fonts from a CDN or Google Fonts at runtime. Always define system fallback stacks. No stock photography; use procedural visuals.
 * Import only the font weights and subsets actually used (latin only) to keep the bundle small.
